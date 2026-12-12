@@ -2,9 +2,10 @@
 id: ADR-0559
 kind: decision
 title: The wheel is the distribution chesterton-fence and installs reg.py as the module chesterton_fence; the command stays reg
-disposition: accepted
+disposition: superseded
 reason: On PyPI the name chesterton belongs to an unrelated project, and PyPI's reg installs a top-level reg module, so a shared environment would break whichever of the two landed second. chesterton-fence is free and keeps the idea in the name. The command, the repository and the .reg/ files keep their names.
 reopen_when: The project is renamed as a whole, so the command or the .reg/ directory change too, or chesterton_fence is found installed by another distribution.
+superseded_by: ADR-0568
 affects:
   - pyproject.toml
   - reglib/shipped.py

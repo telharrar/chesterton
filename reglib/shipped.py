@@ -34,9 +34,9 @@ def shipped_dir(name: str) -> str:
 def cli_path() -> str:
     """The CLI's source file beside this package, which `reg bench` and its harnesses run.
 
-    reg.py in a checkout. The wheel installs the same file as chesterton_fence.py,
+    reg.py in a checkout. The wheel installs the same file as chestertons_fence.py,
     because a top-level module named `reg` would collide with PyPI's unrelated `reg`
-    in a shared environment (ADR-0559). Chosen by layout, like shipped_dir.
+    in a shared environment (ADR-0568). Chosen by layout, like shipped_dir.
     """
-    name = "chesterton_fence.py" if os.path.isdir(WHEEL_DATA) else "reg.py"
+    name = "chestertons_fence.py" if os.path.isdir(WHEEL_DATA) else "reg.py"
     return os.path.join(os.path.dirname(_PKG), name)

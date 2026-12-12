@@ -1,0 +1,39 @@
+name: publish
+
+# A published GitHub release uploads chestertons-fence to PyPI (ADR-0569).
+# Trusted publishing: PyPI accepts this workflow's own OIDC token for the
+# `pypi` environment, so no API token is stored in the repository or on a
+# machine. A version on PyPI can never be replaced, so the tag is checked
+# against __version__ before anything is built.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  pypi:
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/chestertons-fence/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      # setup-uv publishes no moving major tag, so this is an exact release.
+      - uses: astral-sh/setup-uv@v10.2.0
+      - name: The release's tag names the version reg.py declares
+        run: |
+          want="v$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' reg.py)"
+          if [ "$GITHUB_REF_NAME" != "$want" ]; then
+            echo "::error::tag $GITHUB_REF_NAME is not __version__ ($want)"
+            exit 1
+          fi
+      # The sdist first, then the wheel built from it, as an installer would.
+      - name: Build the sdist and the wheel
+        run: uv build
+      - name: Upload to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1

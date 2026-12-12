@@ -34,7 +34,7 @@ jobs:
       - uses: astral-sh/setup-uv@v10.2.0
       # tests/test_reg_mcp.sh drives `reg mcp` with the SDK's own client, and
       # fails under CI rather than skipping without it.
-      - name: Install the MCP SDK (the chesterton-fence[mcp] extra)
+      - name: Install the MCP SDK (the chestertons-fence[mcp] extra)
         run: pip install 'mcp>=2.3,<3'
       - name: Run every suite
         run: |

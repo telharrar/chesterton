@@ -65,9 +65,9 @@ printf 'raise ImportError("No module named %s")\n' "'mcp'" > "$SHIM/mcp/__init__
 err="$(PYTHONPATH="$SHIM" reg mcp 2>&1 </dev/null)"; rc=$?
 expect_eq "reg mcp exits 1 when the SDK cannot be imported" "1" "$rc"
 expect_pass "...and names the extra to install, under the distribution's name" \
-    grep -qF "'chesterton-fence[mcp] @" <<<"$err"
+    grep -qF "'chestertons-fence[mcp]==" <<<"$err"
 version="$(python3 -B "$REG_CLI" --version | awk '{print $2}')"
-expect_pass "...pinned to this release's tag" grep -qF "@v$version'" <<<"$err"
+expect_pass "...pinned to this release" grep -qF "==$version'" <<<"$err"
 expect_pass "every other command still runs without it" \
     bash -c "PYTHONPATH='$SHIM' python3 -B '$REG_CLI' --root '$REPO' query --file src/app.py --ids | grep -q '$ALPHA'"
 

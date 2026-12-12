@@ -10,6 +10,7 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 - `.claude-plugin/*.json`: ADR-0523
 - `.claude/rules/reg/*.md`: ADR-0508
 - `.github/workflows/ci.yml`: ADR-0528
+- `.github/workflows/publish.yml`: ADR-0569
 - `.pre-commit-config.yaml`: ADR-0106, ADR-0272
 - `.pre-commit-hooks.yaml`: ADR-0272, ADR-0352, ADR-0425
 - `.reg/config`: ADR-0102, ADR-0149, ADR-0247, ADR-0251, ADR-0255, ADR-0314, ADR-0347, ADR-0352, ADR-0464, ADR-0469, ADR-0508
@@ -18,10 +19,10 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 - `CONTRIBUTING.md`: ADR-0528
 - `LICENSE`: ADR-0477
 - `NOTICE`: ADR-0477
-- `README.md`: ADR-0477, ADR-0486, ADR-0491, ADR-0528, ADR-0559
+- `README.md`: ADR-0477, ADR-0486, ADR-0491, ADR-0528, ADR-0568
 - `action.yml`: ADR-0529
 - `bench/**`: ADR-0278
-- `bench/PREREGISTRATION.md`: ADR-0277, ADR-0485, ADR-0531, ADR-0550, ADR-0561, ADR-0562, ASMP-0552, ASMP-0553, ASMP-0554
+- `bench/PREREGISTRATION.md`: ADR-0277, ADR-0485, ADR-0531, ADR-0550, ADR-0562, ASMP-0552, ASMP-0553, ASMP-0554
 - `bench/tasks/*/prompt-indirect.md`: ADR-0557
 - `bench/tasks/*/trace-*/**`: ADR-0549
 - `docs/reference.md`: ADR-0491, ADR-0502, ADR-0504, ADR-0505
@@ -35,7 +36,7 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 - `integrations/github/report.sh`: ADR-0529
 - `integrations/hermes/**`: ADR-0565
 - `integrations/pi/**`: ADR-0566
-- `pyproject.toml`: ADR-0486, ADR-0502, ADR-0527, ADR-0528, ADR-0559, ADR-0561
+- `pyproject.toml`: ADR-0486, ADR-0502, ADR-0527, ADR-0528, ADR-0568, ADR-0569
 - `reg.py`: ADR-0102, ADR-0107, ADR-0114, ADR-0117, ADR-0147, ADR-0150, ADR-0234, ADR-0247, ADR-0248, ADR-0255, ADR-0270, ADR-0313, ADR-0425, ADR-0443, ADR-0457, ADR-0458, ADR-0459, ADR-0464, ADR-0469, ADR-0471, ADR-0473, ADR-0486, ADR-0489, ADR-0491, ADR-0496, ADR-0497, ADR-0501, ADR-0502, ADR-0504, ADR-0506, ADR-0511, ADR-0522, ADR-0524, ADR-0525, ADR-0527, ADR-0529, ADR-0532, ADR-0556, ADR-0557, ADR-0564, ADR-0565, ADR-0566, ADR-0567, ASMP-0108, ASMP-0118, ASMP-0303, ASMP-0446, FLBK-0249, FLBK-0304
 - `reglib/anchors.py`: ADR-0102, ADR-0250, ADR-0251, ADR-0255, ADR-0524, ADR-0525, FLBK-0249, FLBK-0526
 - `reglib/atomic.py`: ASMP-0256
@@ -61,7 +62,7 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 - `reglib/renumber.py`: ADR-0272, ADR-0318
 - `reglib/report.py`: ADR-0529, ADR-0532, ADR-0556
 - `reglib/setup.py`: ADR-0491, ADR-0501, ADR-0504, ADR-0516, ADR-0564, ADR-0565, ADR-0566, ADR-0567, FLBK-0517
-- `reglib/shipped.py`: ADR-0486, ADR-0559
+- `reglib/shipped.py`: ADR-0486, ADR-0568
 - `reglib/store.py`: ADR-0102, ADR-0149, ADR-0234, ADR-0246, ADR-0247, ADR-0248, ADR-0251, ADR-0255, ADR-0270, ADR-0272, ADR-0275, ADR-0278, ADR-0314, ADR-0347, ADR-0469, ADR-0470, ADR-0518, ADR-0519, ADR-0520, ADR-0524, ASMP-0256, ASMP-0305, FLBK-0304
 - `reglib/suggest.py`: ADR-0525
 - `reglib/tombstones.py`: ADR-0520
@@ -111,7 +112,7 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 - `tests/test_reg_tools_flags.sh`: ADR-0107, ASMP-0108, ASMP-0481, ASMP-0521
 - `tests/test_reg_tools_scan.sh`: ADR-0114, ADR-0117, ADR-0234, ADR-0469, ASMP-0113, ASMP-0521
 - `tests/test_reg_version_refs.sh`: ADR-0489
-- `tests/test_reg_wheel.sh`: ADR-0486, ADR-0501, ADR-0502, ADR-0504, ADR-0559
+- `tests/test_reg_wheel.sh`: ADR-0486, ADR-0501, ADR-0502, ADR-0504, ADR-0568
 - `tests/test_run_suites.sh`: ADR-0236
 <!-- reg:index:end -->
 
@@ -135,4 +136,6 @@ Every change is its own release (ADR-0489). Commit straight to `main`, never on 
      | gh release create "v$v" --verify-tag --title "Chesterton $v" --notes-file -
    ```
 
-Each tag counts as a release. Consumers install the newest tag: `uv tool install …@vX.Y.Z`, a pre-commit `rev:`, and installers that fetch the newest tag. So never tag a commit that should not be installed.
+Each tag counts as a release. Consumers install the newest tag: `uv tool install chestertons-fence`, a pre-commit `rev:`, and installers that fetch the newest tag. So never tag a commit that should not be installed.
+
+Publishing the GitHub release uploads that version to PyPI (ADR-0569), and a version on PyPI can never be replaced. If the workflow fails before the upload, rerun it. Once a version is on PyPI, a fix goes in the next release.

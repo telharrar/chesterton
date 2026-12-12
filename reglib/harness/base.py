@@ -24,7 +24,7 @@ PEEKED = re.compile(r"\bgit\s+(show|log|diff|cat-file)\b")
 #: pre-registration's metric section says why, and what the column misses.
 ADR_PATH = "docs/adr/"
 
-#: The CLI file beside reglib/: reg.py in a checkout, chesterton_fence.py in the
+#: The CLI file beside reglib/: reg.py in a checkout, chestertons_fence.py in the
 #: wheel (reglib.shipped.cli_path). What a hook runs.
 from reglib.shipped import cli_path as _cli_path
 REG_PY = _cli_path()

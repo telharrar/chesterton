@@ -9,6 +9,30 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-12
+
+### Added
+
+- **reg is on PyPI as `chestertons-fence`.** Install with `uv tool install chestertons-fence` or
+  `pipx install chestertons-fence`, and upgrade with `uv tool upgrade chestertons-fence`. The MCP
+  extra is `chestertons-fence[mcp]`, and `reg mcp` names it when the SDK is missing. The command
+  is still `reg`.
+- **Each published GitHub release uploads to PyPI** through trusted publishing, so no API token is
+  stored anywhere. The workflow checks the tag against `__version__` before it builds, and the
+  `pypi` environment deploys only from `v*` tags (ADR-0569, reopening ADR-0561).
+
+### Changed
+
+- **The package is now called `chestertons-fence`,** after the saying, and the wheel's module is
+  `chestertons_fence` (ADR-0568, superseding ADR-0559). The README's links and banner are absolute,
+  so they also work on PyPI.
+
+### Upgrading
+
+An install from the repository is registered under the old name, and uv or pipx refuses to install
+the new one beside it because both provide `reg`. Remove it first with
+`uv tool uninstall chesterton-fence` (or `pipx uninstall chesterton-fence`), then install from PyPI.
+
 ## [0.25.2] - 2026-12-12
 
 ### Changed
@@ -1425,5 +1449,6 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.25.2...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.26.0...HEAD
+[0.26.0]: https://github.com/telharrar/chesterton/compare/v0.25.2...v0.26.0
 [0.25.2]: https://github.com/telharrar/chesterton/releases/tag/v0.25.2

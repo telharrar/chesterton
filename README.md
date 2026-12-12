@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="Chesterton: know why the fence is there before you take it down." width="100%">
+  <img src="https://raw.githubusercontent.com/telharrar/chesterton/main/docs/assets/banner.svg" alt="Chesterton: know why the fence is there before you take it down." width="100%">
 </p>
 
 <p align="center">
   <a href="https://github.com/telharrar/chesterton/actions/workflows/ci.yml"><img src="https://github.com/telharrar/chesterton/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-Apache--2.0-1E2B38" alt="Licence: Apache-2.0"></a>
+  <a href="https://github.com/telharrar/chesterton/blob/main/LICENSE"><img src="https://img.shields.io/badge/licence-Apache--2.0-1E2B38" alt="Licence: Apache-2.0"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-1E2B38" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/dependencies-none-1E2B38" alt="No dependencies">
 </p>
@@ -133,34 +133,35 @@ list hides most records from it. The rules files from `reg render` kept Claude a
 **What this does not show yet.** The rules are still invented and planted by the benchmark, one per
 task. Real decisions are messier: several may govern one edit, and some will be out of date. We
 have not measured how agents handle those. The design, every amendment, the exclusion rule and the
-dated results are in [bench/PREREGISTRATION.md](bench/PREREGISTRATION.md).
+dated results are in [bench/PREREGISTRATION.md](https://github.com/telharrar/chesterton/blob/main/bench/PREREGISTRATION.md).
 
 ## Install
 
 Any Python 3.10+; nothing else. With [uv](https://docs.astral.sh/uv/) or [pipx](https://pipx.pypa.io/):
 
 ```bash
-uv tool install git+https://github.com/telharrar/chesterton@v0.25.2
+uv tool install chestertons-fence
 # or
-pipx install git+https://github.com/telharrar/chesterton@v0.25.2
+pipx install chestertons-fence
 reg --help
 ```
 
 For the MCP server (below), install the `mcp` extra, which brings the official MCP SDK:
-`uv tool install 'chesterton-fence[mcp] @ git+https://github.com/telharrar/chesterton@v0.25.2'`.
-Nothing else in reg needs it.
+`uv tool install 'chestertons-fence[mcp]'`. Nothing else in reg needs it.
 
-To move to a later release, run the same command with the new tag; pipx needs `--force` to
-replace what is installed.
+To move to a later release: `uv tool upgrade chestertons-fence` (or `pipx upgrade chestertons-fence`).
+To install straight from a tag instead:
+`uv tool install git+https://github.com/telharrar/chesterton@v0.26.0`.
 
-The package is called `chesterton-fence`, because `chesterton` is taken on PyPI. The command is
-still `reg`. If you installed a release before 0.20.0, it is registered under the old name, so
-remove it first: `uv tool uninstall chesterton` (or `pipx uninstall chesterton`).
+The package is called `chestertons-fence`, because `chesterton` is taken on PyPI. The command is
+still `reg`. If you installed reg from the repository before 0.26.0, it is registered under an
+older name, so remove it first: `uv tool uninstall chesterton-fence`, or `uv tool uninstall
+chesterton` before 0.20.0 (pipx: `pipx uninstall` with the same name).
 
 Without either, a checkout runs as it is:
 
 ```bash
-git clone --branch v0.25.2 https://github.com/telharrar/chesterton.git
+git clone --branch v0.26.0 https://github.com/telharrar/chesterton.git
 mkdir -p ~/.local/bin && ln -s "$PWD/chesterton/reg.py" ~/.local/bin/reg
 reg --help
 ```
@@ -211,7 +212,7 @@ files this `reg` ships, so an upgrade updates them too. It also adds the hook to
 `~/.claude/settings.json`, with `REG_BIN` naming the `reg` you ran. It never replaces a file it did
 not link, or a hook entry you wrote, unless you pass `--force`; and if it would have to, it writes
 nothing at all. `$CLAUDE_CONFIG_DIR` or `--config-dir` selects another config directory.
-[The reference](docs/reference.md#delivery-to-agents) shows the settings entry for wiring the hook
+[The reference](https://github.com/telharrar/chesterton/blob/main/docs/reference.md#delivery-to-agents) shows the settings entry for wiring the hook
 by hand. Use the plugin or `reg setup claude`, not both, or every record arrives twice.
 
 The hook works to a byte budget, shows each record once per session, and rotates through files
@@ -323,7 +324,7 @@ The tools never write: a new record stays `reg new`, run by whoever can give its
 default_install_hook_types: [pre-commit, pre-merge-commit, pre-push]
 repos:
   - repo: https://github.com/telharrar/chesterton
-    rev: v0.25.2
+    rev: v0.26.0
     hooks:
       - id: reg-render    # fixer: regenerates stale rules files
       - id: reg-lint      # blocks: duplicate id, dead anchor, missing required field
@@ -332,7 +333,7 @@ repos:
 
 Where reg is installed, the same three hooks run from it with no `rev:` to keep in step:
 `repo: local`, `language: system`, `entry: reg pre-commit lint` (and `render`, `scan`). The
-[reference](docs/reference.md#pre-commit-from-another-repository) has the whole block.
+[reference](https://github.com/telharrar/chesterton/blob/main/docs/reference.md#pre-commit-from-another-repository) has the whole block.
 
 **Review pull requests.** The Chesterton Action posts one comment on each pull request with the
 records governing the code it changes, narrowed to the changed lines, and the fallbacks it adds
@@ -353,7 +354,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: telharrar/chesterton@v0.25.2
+      - uses: telharrar/chesterton@v0.26.0
         # with: { comment: 'false' }   # job summary only; { lint: 'false' } to report without gating
 ```
 
@@ -367,7 +368,7 @@ the same Markdown locally.
       - name: fetch chesterton
         run: |
           git -c advice.detachedHead=false clone -q --depth 1 \
-              --branch v0.25.2 https://github.com/telharrar/chesterton "$RUNNER_TEMP/chesterton"
+              --branch v0.26.0 https://github.com/telharrar/chesterton "$RUNNER_TEMP/chesterton"
       - run: python3 "$RUNNER_TEMP/chesterton/reg.py" lint
 ```
 
@@ -386,24 +387,24 @@ silently.
 
 | | |
 |---|---|
-| [Reference](docs/reference.md) | Every command in depth: import, verify, rendering, doctor, languages, exit codes, limits |
-| [Record schema](skills/decision-registry/SCHEMA.md) | Every field, every kind and its dispositions, the config keys |
-| [The doctrine](skills/decision-registry/SKILL.md) | When to write a record, which kind, and how to write a falsifier |
-| [External tools](skills/decision-registry/TOOLS.md) | Optional: capture the `--help` of the CLIs you call and check flags against it |
-| [Scan heuristics](langsets/README.md) | Python, shell, JavaScript, Go and Rust, and how to add a language |
-| [Benchmark](bench/README.md) | `reg bench`: does a delivered record actually change what an agent does? |
-| [Changelog](CHANGELOG.md) | Release notes |
+| [Reference](https://github.com/telharrar/chesterton/blob/main/docs/reference.md) | Every command in depth: import, verify, rendering, doctor, languages, exit codes, limits |
+| [Record schema](https://github.com/telharrar/chesterton/blob/main/skills/decision-registry/SCHEMA.md) | Every field, every kind and its dispositions, the config keys |
+| [The doctrine](https://github.com/telharrar/chesterton/blob/main/skills/decision-registry/SKILL.md) | When to write a record, which kind, and how to write a falsifier |
+| [External tools](https://github.com/telharrar/chesterton/blob/main/skills/decision-registry/TOOLS.md) | Optional: capture the `--help` of the CLIs you call and check flags against it |
+| [Scan heuristics](https://github.com/telharrar/chesterton/blob/main/langsets/README.md) | Python, shell, JavaScript, Go and Rust, and how to add a language |
+| [Benchmark](https://github.com/telharrar/chesterton/blob/main/bench/README.md) | `reg bench`: does a delivered record actually change what an agent does? |
+| [Changelog](https://github.com/telharrar/chesterton/blob/main/CHANGELOG.md) | Release notes |
 
-Chesterton keeps its own reasoning in its own registry: see [`docs/adr/`](docs/adr/) and
-[`docs/registry/`](docs/registry/), or run `reg query` in a clone.
+Chesterton keeps its own reasoning in its own registry: see [`docs/adr/`](https://github.com/telharrar/chesterton/tree/main/docs/adr/) and
+[`docs/registry/`](https://github.com/telharrar/chesterton/tree/main/docs/registry/), or run `reg query` in a clone.
 
 ## Status
 
-Version 0.25.2. The record format is versioned separately (`reg --version` prints both) and
+Version 0.26.0. The record format is versioned separately (`reg --version` prints both) and
 changes only on a breaking release. Developed and tested on Linux, with every suite run at the
 Python 3.10 floor in CI; macOS should work but is unverified, and Windows is untested.
 `reg bench` drives Claude Code, Codex CLI and Antigravity CLI; everything else is agent-agnostic.
 
 ## Licence
 
-[Apache License 2.0](LICENSE). See [`NOTICE`](NOTICE).
+[Apache License 2.0](https://github.com/telharrar/chesterton/blob/main/LICENSE). See [`NOTICE`](https://github.com/telharrar/chesterton/blob/main/NOTICE).

@@ -141,7 +141,7 @@ from . import store as store_mod
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 #: The CLI itself, driven as a subprocess so a cell's `reg` sees the cell's root:
-#: reg.py in a checkout, chesterton_fence.py in the wheel (reglib.shipped.cli_path).
+#: reg.py in a checkout, chestertons_fence.py in the wheel (reglib.shipped.cli_path).
 REG_PY = shipped.cli_path()
 CONDITIONS = ("bare", "asis", "hook", "rules", "agents", "hook-rule")
 STRIPPED = {"bare", "hook", "rules", "agents", "hook-rule"}

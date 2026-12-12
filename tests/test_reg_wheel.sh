@@ -46,17 +46,17 @@ if [[ -z "$wheel" ]]; then
     printf '  FAIL no wheel was built; nothing further can be checked\n'
     exit 1
 fi
-# The distribution is chesterton-fence, and its CLI module is chesterton_fence, never
+# The distribution is chestertons-fence, and its CLI module is chestertons_fence, never
 # a top-level `reg`: PyPI's unrelated `reg` installs a module of that name, and in a
 # shared environment whichever landed second would break the other (ASMP-0487).
-expect_pass "the wheel is the chesterton-fence distribution" \
-    bash -c 'case "$(basename "$1")" in chesterton_fence-*.whl) ;; *) exit 1 ;; esac' _ "$wheel"
+expect_pass "the wheel is the chestertons-fence distribution" \
+    bash -c 'case "$(basename "$1")" in chestertons_fence-*.whl) ;; *) exit 1 ;; esac' _ "$wheel"
 top="$(python3 -c '
 import sys, zipfile
 names = zipfile.ZipFile(sys.argv[1]).namelist()
 print(" ".join(sorted({n.split("/")[0] for n in names if not n.split("/")[0].endswith(".dist-info")})))' "$wheel")"
-expect_eq "the wheel installs chesterton_fence.py and reglib, and no top-level reg" \
-    "chesterton_fence.py reglib" "$top"
+expect_eq "the wheel installs chestertons_fence.py and reglib, and no top-level reg" \
+    "chestertons_fence.py reglib" "$top"
 # python3 as PATH has it, so the floor CI leg installs onto the floor.
 expect_pass "uv tool install puts it on a PATH" \
     uv tool install --python "$(command -v python3)" "$wheel"
@@ -91,7 +91,7 @@ fi
 # this checkout, and byte-identical to the checkout's copy.
 printf 'shipped data\n'
 resolved="$("$TOOL_PY" -B -c '
-import chesterton_fence as reg
+import chestertons_fence as reg
 from reglib import langset, tools
 print("patterns", reg.PATTERNS_DIR)
 print("langsets", langset.langsets_dir())
@@ -109,10 +109,10 @@ print("harness-reg.py", base.REG_PY)
 
 # `reg bench` drives each cell with `python3 -B <REG_PY>`, and each harness wires
 # its hook to the same file. In a checkout that is reg.py beside reglib/; the wheel
-# installs it as chesterton_fence.py there instead.
+# installs it as chestertons_fence.py there instead.
 for which in bench-reg.py harness-reg.py; do
     path="$(awk -v n="$which" '$1 == n {print $2}' <<<"$resolved")"
-    expect_eq "$which is the installed chesterton_fence.py" "chesterton_fence.py" "$(basename "$path")"
+    expect_eq "$which is the installed chestertons_fence.py" "chestertons_fence.py" "$(basename "$path")"
     expect_pass "$which exists" test -f "$path"
     expect_eq "$which drives the installed copy, not the checkout's" \
         "" "$(case "$path" in "$REPO_ROOT"/*) echo "$path" ;; esac)"

@@ -3,7 +3,7 @@ id: ADR-0555
 kind: decision
 title: On agy, the agents block puts the task's record halfway into the 21000 bytes of AGENTS.md agy reads
 disposition: accepted
-reason: "agy cuts AGENTS.md after about 21.6 KB (ASMP-0554), so its agents arm never saw the record 180 KB in. The block keeps every record, and only the task's line moves, to start at most halfway into a 21000-byte window: buried among others as on Claude, not first, and clear of the cut. A cell where it cannot land there is refused."
+reason: "agy cuts AGENTS.md after about 24 KB (ASMP-0554), so its agents arm never saw the record 180 KB in. The block keeps every record, and only the task's line moves, to start at most halfway into a 21000-byte window: buried among others as on Claude, not first, and clear of the cut. A cell where it cannot land there is refused."
 reopen_when: agy reads the whole AGENTS.md or gains a setting to raise its cap, an agy agents cell's transcript shows the record cut off, or an agy agents row is compared with Claude's or Codex's as the same placement.
 affects:
   - reglib/bench.py
@@ -13,7 +13,7 @@ affects:
 symbols:
   - reglib/bench.py::_place_in_window
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-12
 ---
 
 - **Alternatives:**

@@ -40,7 +40,7 @@ import sys
 #: wrong staleness signal, and a wrong one is worse than none. Every change
 #: ships as its own release (ADR-0489): bump the patch level with it and tag
 #: the commit; tests/test_reg_version_refs.sh keeps the docs' tags in step.
-__version__ = "0.25.2"
+__version__ = "0.26.0"
 
 #: This file's own directory: reg's root, holding reglib/, hooks/ and bench/.
 _HERE = os.path.dirname(os.path.realpath(__file__))
@@ -3565,8 +3565,7 @@ def cmd_scan(args) -> int:
 
 
 #: What `reg mcp` prints when the SDK is missing: the one install that adds it.
-_MCP_INSTALL = ("uv tool install --force 'chesterton-fence[mcp] @ "
-                "git+https://github.com/telharrar/chesterton@v{v}'")
+_MCP_INSTALL = "uv tool install --force 'chestertons-fence[mcp]=={v}'"
 
 
 def cmd_mcp(args) -> int:

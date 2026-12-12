@@ -385,7 +385,7 @@ file alone. A harness reg does not ship is a line of config:
 directory. SCHEMA.md has the forms.
 
 **Any MCP client** — `reg mcp` serves the registry over stdio with the official MCP SDK, which
-comes with the `mcp` extra (`uv tool install 'chesterton-fence[mcp] @ git+https://github.com/telharrar/chesterton@vX.Y.Z'`);
+comes with the `mcp` extra (`uv tool install 'chestertons-fence[mcp]'`);
 without it, `reg mcp` says so and exits 1, and nothing else changes. It serves the repository it is
 started in, or `--root`, and a relative path in a call is that repository's. Four tools, all marked
 read-only, each running the CLI's own command in-process so it cannot answer differently

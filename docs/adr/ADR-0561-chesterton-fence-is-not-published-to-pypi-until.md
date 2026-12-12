@@ -2,9 +2,10 @@
 id: ADR-0561
 kind: decision
 title: chesterton-fence is not published to PyPI until the repository holds no content from the repositories the benchmark ran in
-disposition: accepted
+disposition: superseded
 reason: A PyPI upload makes the wheel, the full source archive and the README public for good, and an uploaded version cannot be replaced. So nothing is published, and there is no publish workflow, until the maintainer decides to publish. The benchmark material keeps only run metadata about the repositories it ran in (ADR-0562).
 reopen_when: The maintainer decides to publish to PyPI.
+superseded_by: ADR-0569
 supersedes:
   - ADR-0560
 affects:
