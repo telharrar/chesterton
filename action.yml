@@ -1,0 +1,42 @@
+# The Chesterton GitHub Action (ADR-0529): on a pull request, one comment with
+# the recorded decisions governing the code it changes, kept current on every
+# push, and `reg lint` as the gate. It runs the reg in this action's own
+# checkout, at the tag the workflow names, so nothing is installed and reg's
+# sources never sit in the workspace `reg lint` walks.
+name: Chesterton
+description: Comment on a pull request with the recorded decisions governing the code it changes, and gate it with reg lint
+author: telharrar
+branding:
+  icon: book-open
+  color: gray-dark
+
+inputs:
+  comment:
+    description: Post the report as a pull-request comment, edited in place on later pushes ('false' writes only the job summary)
+    default: 'true'
+  lint:
+    description: Run reg lint and fail the job on its errors
+    default: 'true'
+  root:
+    description: The registry root, relative to the workspace
+    default: '.'
+  github-token:
+    description: The token the comment is posted with; it needs pull-requests write
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Report and lint
+      shell: bash
+      env:
+        REG_PY: ${{ github.action_path }}/reg.py
+        ROOT: ${{ inputs.root }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        REPO: ${{ github.repository }}
+        COMMENT: ${{ inputs.comment }}
+        LINT: ${{ inputs.lint }}
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: bash "${{ github.action_path }}/integrations/github/report.sh"

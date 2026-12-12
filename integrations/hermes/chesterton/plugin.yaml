@@ -1,0 +1,9 @@
+name: chesterton
+version: "1.0"
+description: >-
+  Shows the decision-registry records (reg) that govern a file: for the files a prompt
+  names, before the turn, and for each file write_file or patch changes, in its result.
+author: telharrar
+provides_hooks:
+  - pre_llm_call
+  - transform_tool_result

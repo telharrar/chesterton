@@ -1,0 +1,2 @@
+# Retires on two branches each append a line; the lines are independent (SCHEMA.md, Tombstones).
+.reg/tombstones merge=union

@@ -1,0 +1,4 @@
+# reg budget baseline: what was over budget when the ratchet arrived.
+# `<id> <field>`: a header field over `field_budget` chars; listed ones WARN, any
+# other is an ERROR. `<id> body`: a body over `body_budget` words; only ever a WARN.
+# `reg lint --write-baseline` prunes; `--accept-new` is the only way to add.

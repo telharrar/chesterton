@@ -1,0 +1,6 @@
+{
+  "name": "reg-hover",
+  "version": "0.1.0",
+  "description": "Hover cards for registry IDs (ADR-, TODO-, FLBK-, ASMP-, CONS-) mentioned in Claude's replies",
+  "types": "./types/index.d.ts"
+}

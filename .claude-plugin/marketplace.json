@@ -1,0 +1,16 @@
+{
+  "name": "chesterton",
+  "owner": {
+    "name": "Chesterton"
+  },
+  "metadata": {
+    "description": "Chesterton: the reasons behind your code, delivered to the agent about to change it."
+  },
+  "plugins": [
+    {
+      "name": "chesterton",
+      "source": "./",
+      "description": "Injects the decision-registry records governing a file when Claude edits it or a prompt names it, and ships the decision-registry and reg-curate-docs skills."
+    }
+  ]
+}

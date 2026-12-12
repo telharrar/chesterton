@@ -1,0 +1,14 @@
+{
+  "name": "chesterton",
+  "version": "0.25.2",
+  "description": "Injects the decision-registry records governing a file when Claude edits it or a prompt names it, and ships the decision-registry and reg-curate-docs skills.",
+  "author": {
+    "name": "telharrar",
+    "url": "https://github.com/telharrar"
+  },
+  "homepage": "https://github.com/telharrar/chesterton",
+  "repository": "https://github.com/telharrar/chesterton",
+  "license": "Apache-2.0",
+  "keywords": ["adr", "decision-records", "registry", "hooks"],
+  "hooks": "./integrations/claude/hooks.json"
+}

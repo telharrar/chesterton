@@ -1,0 +1,5 @@
+# Laid by Claude Code into a mod's folder each time it loads one: this build's
+# API types and a tsconfig.json extending them. `reg setup claude --mod` links
+# this directory, so a session run against a checkout writes them here.
+.claude-plugin/types/
+/tsconfig.json

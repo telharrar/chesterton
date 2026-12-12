@@ -1,0 +1,28 @@
+{
+  "description": "reg's retrieval hook, run with the reg.py this plugin ships (ADR-0523).",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "REG_BIN=\"${CLAUDE_PLUGIN_ROOT}/reg.py\" bash \"${CLAUDE_PLUGIN_ROOT}/integrations/claude/reg-hook.sh\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "REG_BIN=\"${CLAUDE_PLUGIN_ROOT}/reg.py\" bash \"${CLAUDE_PLUGIN_ROOT}/integrations/claude/reg-hook.sh\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,69 @@
+# reg configuration. Same small YAML subset as a record header.
+schema: 1
+record_dirs:
+  - docs/registry
+adr_dir: docs/adr
+langset: shell
+hook_budget: 4000
+# Seconds one `reg verify` check may run (shipped default 30). Several checks run
+# whole test suites; the slowest, ADR-0357's, took 74s on 2026-09-27 and would be
+# reported UNEVALUABLE under the default (TODO-0344). 180 is ~2.4x that. Raise it
+# when a check is killed here; do not make a slow check cheaper by weakening it.
+verify_timeout: 180
+# Let `reg verify` run record checks. Every check here is this repository's own
+# code, reviewed like the rest of it.
+verify: enabled
+# agents is AGENTS.md, which Codex reads; claude is .claude/rules/reg/ for
+# Claude Code. Codex has no path-scoped rules, so no target of its own (ADR-0508).
+render_targets:
+  - agents
+  - claude
+scan_exclude:
+  - docs/help/**
+  - "**/.env"
+  - "**/.gitignore"
+  - "**/LICENSE"
+  # Extensionless, so `langset: shell` would read it as shell and derive a
+  # `reg` invocation from the first word of its first line.
+  - "**/NOTICE"
+  # One word naming the experiment arm a bench task belongs to, read only by
+  # `task_group` in reglib/bench.py. The fixtures are frozen against
+  # bench/PREREGISTRATION.md, so the file cannot gain an extension.
+  - bench/tasks/*/group
+# The reg source, its hooks and its test fixtures contain example markers by
+# necessity -- docstrings and fixtures that show what a marker looks like.
+marker_exclude:
+  - "**/*.md"
+  - "**/*.rst"
+  - "**/*.txt"
+  - reg.py
+  - "reglib/**"
+  - "hooks/**"
+  - "bench/**"
+  - "integrations/**"
+  - "tests/test_reg_*.sh"
+# Retrieval budgets -- the HOOK only. `reg query --file` is the explicit
+# read and always shows every record, whole. See the decision-registry
+# skill's SCHEMA.md.
+# hook_field_cap: 240          # chars of any one prose field before clipping
+# hook_min_per_file: 1         # round-robin rounds guaranteed past hook_budget
+# hook_hide_dispositions:      # retired: named in the tail, never detailed
+#   - superseded
+#   - eliminated
+#   - done
+#   - wontfix
+# hook_max_paths: 8   # UserPromptSubmit paths looked up; the tail names the rest
+# allocate_from: refs   # refs (fetch + every branch) | local  # env REG_ALLOCATE_FROM overrides
+# tools: auto   # auto (on when .reg/tools exists) | off
+# render_targets:   # claude | cursor | copilot | agents | a render_define name
+#   - cursor
+# render_define:    # "<name>=<style>:<path>", style claude|cursor|copilot|index
+#   - "cline=claude:.clinerules/reg-{id}.md"
+# langset_ext:      # ".<ext>=<langset>", rules in .reg/langsets/<langset>.conf
+#   - ".rb=ruby"
+# langset_comment:  # "<langset>=<opener>", repeatable
+#   - "ruby=#"
+# langset_file:     # "<basename glob>=<langset>", for files with no extension
+#   - "Dockerfile=shell"
+# langset_shebang:  # "<interpreter>=<langset>", checked before the shipped table
+#   - "ruby=ruby"

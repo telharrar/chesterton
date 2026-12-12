@@ -1,0 +1,89 @@
+# Hooks this repository RUNS on itself. Not to be confused with
+# .pre-commit-hooks.yaml, which is the hooks it OFFERS to other repositories.
+#
+# A bare `pre-commit install` installs every stage below. The per-stage
+# `--hook-type` form is how a clone ends up with no `pre-merge-commit` stage,
+# and a merge commit skips `pre-commit` entirely.
+default_install_hook_types: [pre-commit, pre-merge-commit, pre-push]
+
+repos:
+  - repo: local
+    hooks:
+      # chesterton gates itself with the hooks it ships, from this checkout, so
+      # a change to a hook script is exercised by the very commit that makes it.
+      - id: reg-render
+        name: decision registry -- rendered rules files (fixer)
+        entry: hooks/pre-commit-reg-render.sh
+        language: script
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit, pre-merge-commit, pre-push]
+      - id: reg-lint
+        name: decision registry -- structural checks (blocking)
+        entry: hooks/pre-commit-reg-lint.sh
+        language: script
+        pass_filenames: false
+        always_run: true
+        # Three stages, because a clean merge commit skips pre-commit and a
+        # push is the last moment before another clone sees a collision.
+        stages: [pre-commit, pre-merge-commit, pre-push]
+      - id: reg-scan
+        name: decision registry -- fallback-shaped code (advisory)
+        entry: hooks/pre-commit-reg-scan.sh
+        language: script
+        types_or: [python, shell, javascript]
+        require_serial: true
+        verbose: true
+        stages: [pre-commit]
+      - id: reg-tests
+        # Pins the CLI: the frontmatter subset REFUSING what it cannot
+        # round-trip, the hooks, and `reg lint --self-test`, which proves every
+        # rule can still fail. One suite split in three, run side by side and
+        # named by glob, so a fourth part is gated without an edit here.
+        name: decision registry -- CLI tests
+        entry: tests/run_suites.sh
+        args: [--match, "test_reg_records*.sh"]
+        language: script
+        files: ^(reg\.py|reglib/.*|hooks/.*|integrations/.*|tests/(test_reg_records.*\.sh|_records_lib\.sh|_test_lib\.sh|_reg_cli\.py))$
+        pass_filenames: false
+        stages: [pre-commit]
+      - id: reg-render-tests
+        # `reg render` writes files OUTSIDE the record directories, so a
+        # regression lands in .claude/, .cursor/ or .github/ -- trees the other
+        # suites never look at.
+        name: decision registry -- rendered rules files
+        entry: tests/test_reg_render.sh
+        language: script
+        files: ^(reg\.py|reglib/.*|tests/(test_reg_render\.sh|_test_lib\.sh|_reg_cli\.py))$
+        pass_filenames: false
+        stages: [pre-commit]
+      - id: all-suites
+        # Every suite before anything leaves the machine; CI runs the same glob.
+        # pre-commit sets unstaged changes aside for the whole run, so a push
+        # hides uncommitted edits for minutes: push from a clean tree, and do
+        # not edit this tree while a push runs.
+        name: every test suite
+        entry: tests/run_suites.sh
+        language: script
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1
+    hooks:
+      - id: shellcheck
+        args: ["--severity=info", "--external-sources",
+               "--exclude=SC1090,SC1091,SC2034,SC2199,SC1083,SC2148,SC2155,SC2154,SC2163,SC2076,SC2207,SC2038,SC2064,SC2088,SC2162,SC2015,SC2153,SC2016,SC2317,SC2012,SC2059,SC2119"]
+        stages: [pre-commit]
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: detect-private-key
+      - id: check-merge-conflict
+      # docs/help/ holds byte-exact `reg tool capture` output, digested in its
+      # meta file. A fixer editing a capture makes the record false in a way no
+      # later reader can detect, so both fixers skip it.
+      - id: end-of-file-fixer
+        exclude: '^docs/help/'
+      - id: trailing-whitespace
+        exclude: '^docs/help/|\.patch$'

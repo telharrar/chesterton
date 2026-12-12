@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# Description: `reg mcp` serves the registry as read-only MCP tools, and each
+# tool answers exactly what its CLI command prints (ADR-0527).
+#
+# The server is driven by the MCP SDK's own stdio client (tests/_mcp_client.py),
+# so what is pinned is what a real client sees. Why each would be silent when
+# it breaks:
+#
+#   * SAME ANSWER: every tool runs the CLI's command function in-process; a
+#     tool that drifted from `reg query --file` would tell an agent without
+#     hooks something the hook never says.
+#   * NARROWING NAMES WHAT IT DROPS: a line range keeps the records about the
+#     code on those lines and lists the rest under `elsewhere` (ADR-0524).
+#   * READ-ONLY: every tool says so, and a session writes nothing.
+#   * NO SDK, ONE COMMAND: without the extra, `reg mcp` says how to install it
+#     and every other command still runs.
+#
+# The SDK half needs `import mcp` in python3. Without it the suite FAILS under
+# CI (which installs it) and skips that half, loudly, elsewhere.
+set -uo pipefail
+if [[ "${TRACE-0}" == "1" ]]; then set -o xtrace; fi
+
+TEST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(dirname "$TEST_DIR")"
+# shellcheck source=./_test_lib.sh
+source "$TEST_DIR/_test_lib.sh"
+command -v jq >/dev/null || { printf 'FAIL jq is required for this suite\n'; exit 1; }
+
+SANDBOX_ROOT="$(mktemp -d)"
+cleanup() { rm -rf "${SANDBOX_ROOT:?}"; return 0; }
+trap cleanup EXIT
+export PYTHONDONTWRITEBYTECODE=1
+
+REPO="$SANDBOX_ROOT/repo"
+mkdir -p "$REPO/src"
+reg() { python3 -B "$REG_CLI" --root "$REPO" "$@"; }
+reg init >/dev/null 2>&1 || { printf 'reg init failed\n'; exit 1; }
+
+cat > "$REPO/src/app.py" <<'EOF'
+def alpha():
+    a = 1
+    return a
+
+
+def beta():
+    try:
+        return int("x")
+    except ValueError:
+        return 0
+EOF
+mk() {  # mk <title> <affects> [extra flags...]
+    local title="$1" affects="$2"; shift 2
+    reg new --kind fallback --title "$title" --disposition accepted --reason r \
+        --reopen-when w --affects "$affects" "$@" 2>&1 | sed -n 's/^\([A-Z]*-[0-9]*\) .*/\1/p'
+}
+FILE_REC="$(mk 'File-wide rule' src/app.py)"
+ALPHA="$(mk 'Alpha rule' src/app.py --symbol src/app.py::alpha)"
+BETA="$(mk 'Beta rule about parsing' src/app.py --symbol src/app.py::beta)"
+expect_pass "the fixture records were written" test -n "$FILE_REC" -a -n "$ALPHA" -a -n "$BETA"
+
+printf 'without the SDK\n'
+SHIM="$SANDBOX_ROOT/no-sdk"
+mkdir -p "$SHIM/mcp"
+printf 'raise ImportError("No module named %s")\n' "'mcp'" > "$SHIM/mcp/__init__.py"
+err="$(PYTHONPATH="$SHIM" reg mcp 2>&1 </dev/null)"; rc=$?
+expect_eq "reg mcp exits 1 when the SDK cannot be imported" "1" "$rc"
+expect_pass "...and names the extra to install, under the distribution's name" \
+    grep -qF "'chesterton-fence[mcp] @" <<<"$err"
+version="$(python3 -B "$REG_CLI" --version | awk '{print $2}')"
+expect_pass "...pinned to this release's tag" grep -qF "@v$version'" <<<"$err"
+expect_pass "every other command still runs without it" \
+    bash -c "PYTHONPATH='$SHIM' python3 -B '$REG_CLI' --root '$REPO' query --file src/app.py --ids | grep -q '$ALPHA'"
+
+if ! python3 -c 'import mcp.client.stdio' 2>/dev/null; then  # @reg 0527
+    if [[ -n "${CI-}" ]]; then
+        expect_pass "CI has the MCP SDK installed for python3" false
+    else
+        printf 'SKIP the MCP SDK is not importable by python3 (%s); install mcp>=2.3,<3 to run the rest\n' \
+            "$(command -v python3)"
+    fi
+    test_summary
+    exit $?
+fi
+
+printf 'through the SDK client\n'
+cat > "$SANDBOX_ROOT/calls.json" <<EOF
+[["records_for_file", {"path": "src/app.py"}],
+ ["records_for_file", {"path": "src/app.py", "start_line": 2}],
+ ["records_for_file", {"path": "src/app.py", "end_line": 2}],
+ ["records_for_file", {"path": "src/app.py", "start_line": 5, "end_line": 2}],
+ ["records_for_file", {"path": "src", "start_line": 2}],
+ ["show_record", {"id": "$BETA"}],
+ ["show_record", {"id": "9999"}],
+ ["search_records", {"text": "parsing"}],
+ ["search_records", {"kind": ["fallback"], "limit": 1}],
+ ["suggest_records", {}]]
+EOF
+before="$(cd "$REPO" && find . -type f -newer "$SANDBOX_ROOT/calls.json" | sort)"
+# Started from another directory: a relative path in a call is the repository's.
+out="$(cd "$SANDBOX_ROOT" && python3 -B "$TEST_DIR/_mcp_client.py" "$SANDBOX_ROOT/calls.json" \
+    -- python3 -B "$REG_CLI" --root "$REPO" mcp 2>"$SANDBOX_ROOT/mcp.err")"
+expect_pass "the client session completed" jq -e '.calls | length == 10' <<<"$out"
+call() { jq -c ".calls[$1].value" <<<"$out"; }
+failed() { jq -e ".calls[$1].error" <<<"$out" >/dev/null; }
+
+expect_eq "the server is named chesterton" '"chesterton"' "$(jq -c .server <<<"$out")"
+expect_eq "...and reports this release" "\"$version\"" "$(jq -c .version <<<"$out")"
+expect_pass "...and tells the agent when to call it" \
+    jq -e '.instructions | test("Before changing a file, call records_for_file")' <<<"$out"
+expect_eq "four tools, each marked read-only" \
+    '{"records_for_file":true,"search_records":true,"show_record":true,"suggest_records":true}' \
+    "$(jq -cS .tools <<<"$out")"
+
+expect_eq "records_for_file answers what reg query --file --json prints" \
+    "$(reg query --file src/app.py --json | jq -cS .)" "$(call 0 | jq -cS .records)"
+narrowed="$(call 1)"
+expect_pass "a line inside alpha keeps alpha's record" jq -e --arg i "$ALPHA" '[.records[].id] | index($i)' <<<"$narrowed"
+expect_pass "...and the record naming no symbol" jq -e --arg i "$FILE_REC" '[.records[].id] | index($i)' <<<"$narrowed"
+expect_fail "...but not beta's" jq -e --arg i "$BETA" '[.records[].id] | index($i)' <<<"$narrowed"
+expect_pass "...which is NAMED under elsewhere, never dropped" \
+    jq -e --arg i "$BETA" '[.elsewhere[].id] | index($i)' <<<"$narrowed"
+expect_eq "...and the range is echoed" "[2,2]" "$(jq -c .lines <<<"$narrowed")"
+expect_pass "end_line without start_line is refused" failed 2
+expect_pass "a backwards range is refused" failed 3
+expect_pass "a range over a directory is refused" failed 4
+
+expect_eq "show_record answers what reg show --json prints" \
+    "$(reg show "$BETA" --json | jq -cS .)" "$(call 5 | jq -cS .records)"
+expect_pass "an unknown id is a tool error" failed 6
+expect_pass "...carrying reg's own message" jq -e '.calls[6].value | test("no record matching")' <<<"$out"
+
+expect_eq "search_records answers what reg query --grep --json prints" \
+    "$(reg query --grep parsing --json --limit 50 | jq -cS .)" "$(call 7 | jq -cS .records)"
+expect_pass "...and says when --limit withheld some" \
+    jq -e '.notes | any(test("showing 1 of"))' <<<"$(call 8)"
+
+expect_eq "suggest_records answers what reg suggest --json prints" \
+    "$(reg suggest --json | jq -cS .)" "$(call 9 | jq -cS 'del(.notes)')"
+expect_pass "...and drafts the unrecorded except in beta" \
+    jq -e '.drafts | any(.symbol == "beta")' <<<"$(call 9)"
+
+after="$(cd "$REPO" && find . -type f -newer "$SANDBOX_ROOT/calls.json" | sort)"
+expect_eq "the session wrote nothing in the repository" "$before" "$after"
+
+test_summary

@@ -1,0 +1,106 @@
+# Hooks this repository OFFERS to other repositories.
+#
+# Not to be confused with .pre-commit-config.yaml, which is the hooks this
+# repository RUNS on itself. Another project consumes these with:
+#
+#   repos:
+#     - repo: https://github.com/telharrar/chesterton
+#       rev: v0.25.2   # a v* tag, or any commit sha
+#       hooks:
+#         - id: reg-render   # only where `render_targets` is configured
+#         - id: reg-lint
+#         - id: reg-scan
+#
+# `reg-render` is listed FIRST on purpose. pre-commit runs hooks in file order,
+# and reg-lint carries a `render --check` of its own: with the fixer ahead of
+# it the tree is already current by the time lint looks, so staleness is
+# reported once, by the hook that can actually do something about it.
+#
+# All three no-op in a repository that has never run `reg init` -- `reg` is
+# opt-in per project, and a hook that fails an unrelated checkout is a hook
+# that gets uninstalled.
+#
+# The CLI is resolved by the hook scripts themselves, in this order: $REG_BIN,
+# then reg.py beside the hook's own directory, then `reg` on PATH.
+#
+# Explicit path before PATH, because pre-commit clones the WHOLE repository at
+# the pinned `rev` -- so the sibling is the CLI of exactly the revision named
+# above, while a `reg` on PATH is some other installation of some other vintage.
+# Preferring PATH would make the pin decorative. The same relationship holds in
+# any install that keeps reg.py and hooks/ together, and in a checkout of reg
+# itself.
+#
+# The sibling is absent only when these scripts are lifted out of that tree --
+# vendored or hand-copied. $REG_BIN and PATH cover that, and reg-lint EXITS 1
+# rather than skipping when neither answers: a repo that declares .reg/config
+# has asked for the gate, and a silent skip reads as a clean run.
+#
+# A repository with reg INSTALLED needs no `rev:` at all: the wheel ships these
+# scripts, and `reg pre-commit <lint|render|scan>` runs one with $REG_BIN set to
+# that reg, under `repo: local` and `language: system` (ADR-0502).
+
+- id: reg-render
+  name: decision registry -- rendered rules files (fixer)
+  description: >-
+    Regenerates any `reg render` output that is stale, missing or orphaned,
+    then FAILS the commit with the list so the files get staged. The rendered
+    tree is a deterministic function of the live records (ADR-0274), so there
+    is exactly one correct content and no judgement to make -- the same class
+    of act as trimming a trailing newline. It exits 1 rather than repairing
+    silently: regenerated-but-unstaged files would let the commit land with the
+    stale versions, which is the drift the gate exists to stop. Silent and
+    exit 0 where `render_targets` is unset.
+  entry: hooks/pre-commit-reg-render.sh
+  language: script
+  # The whole rendered tree is compared whatever changed, so a file list would
+  # only ever decide *whether* to look -- and a rendered file can go stale
+  # because its record moved or was deleted, not only because it was edited.
+  pass_filenames: false
+  always_run: true
+  # Same three stages as reg-lint: a clean merge commit skips pre-commit, and a
+  # push is the last moment before another clone reads a stale rules file.
+  stages: [pre-commit, pre-merge-commit, pre-push]
+
+- id: reg-lint
+  name: decision registry -- structural checks (blocking)
+  description: >-
+    Class 1 only, and every rule is zero-false-positive by construction:
+    duplicate ID, malformed frontmatter, a kind-required field missing, a glob
+    matching no extant path, an `@reg` marker naming no record -- plus, where
+    `render_targets` is configured, a rendered rules file gone stale against the
+    records (`reg render --check`), and a prose field newly over budget
+    (`.reg/budget-baseline`, written once with
+    `reg lint --write-baseline --accept-new`, grandfathers the rest).
+    Blocks, because
+    a record whose anchor no longer resolves is not retrieved and nothing else
+    reports that it stopped being retrieved.
+  entry: hooks/pre-commit-reg-lint.sh
+  language: script
+  # The whole registry is linted whatever changed, so the file list is only a
+  # trigger. Kept wide on purpose: a record's anchor can be broken by moving the
+  # file it points at, not just by editing the record.
+  pass_filenames: false
+  always_run: true
+  # Three stages, because a clean merge commit skips pre-commit and a
+  # push is the last moment before another clone sees the collision.
+  stages: [pre-commit, pre-merge-commit, pre-push]
+
+- id: reg-scan
+  name: decision registry -- fallback-shaped code (advisory)
+  description: >-
+    Class 2, and it NEVER blocks -- it always exits 0. The heuristics'
+    false-positive rate is irreducible rather than untuned: a `2>/dev/null` on a
+    liveness probe is correct, and no regex can tell that from one hiding a real
+    failure. It counts, and the trend is the pressure. Silent when the committed
+    files are clean.
+  entry: hooks/pre-commit-reg-scan.sh
+  language: script
+  # Only identify tags certain to exist. A tag that does not resolve makes the
+  # hook match nothing and run silently forever.
+  # A consumer registering another language (langset_ext) overrides types_or in its own config.
+  types_or: [python, shell, javascript]
+  # One invocation, one summary: pre-commit splits filenames across parallel
+  # workers by default, which prints a separate count per chunk.
+  require_serial: true
+  verbose: true
+  stages: [pre-commit]

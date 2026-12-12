@@ -1,0 +1,103 @@
+name: ci
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  pre-commit:
+    # The commit-stage hooks, including chesterton's own reg-lint over its own
+    # registry: the tool is gated by itself.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+      - name: Install pre-commit
+        run: pip install pre-commit
+      - name: Run pre-commit (commit-stage hooks)
+        run: pre-commit run --all-files --show-diff-on-failure --hook-stage pre-commit
+
+  tests:
+    # Every suite, on the latest 3.x. Discovered by glob, never a hand-kept list.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+      # tests/test_reg_wheel.sh builds and installs the wheel with uv, and
+      # fails rather than skipping without it.
+      - uses: astral-sh/setup-uv@v10.2.0
+      # tests/test_reg_mcp.sh drives `reg mcp` with the SDK's own client, and
+      # fails under CI rather than skipping without it.
+      - name: Install the MCP SDK (the chesterton-fence[mcp] extra)
+        run: pip install 'mcp>=2.3,<3'
+      - name: Run every suite
+        run: |
+          rc=0
+          for t in tests/test_*.sh; do
+              echo "::group::$t"
+              bash "$t" || { rc=1; echo "::error::$t failed"; }
+              echo "::endgroup::"
+          done
+          exit "$rc"
+
+  action:
+    # This repository's own Action (ADR-0529), from the workspace. On a push it
+    # lints and says there is no pull request to report on; on a pull request
+    # it posts the report comment. Either way action.yml runs as GitHub reads it.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./
+
+  reg-python-floor:
+    # The README claims "Any Python 3.10+" because reg is meant to run from cron
+    # and on servers where python3 is whatever the OS ships. A syntax check
+    # at the floor (ast feature_version) misses a stdlib call added later, so
+    # this leg runs the reg suites with python3 BEING the floor (TODO-0440).
+    #
+    # uv rather than setup-python: uv installs any CPython on any runner image,
+    # while setup-python's builds for old minors lag behind new Ubuntu images.
+    # tests/test_reg_python_floor.sh fails if this value and the README's drift.
+    runs-on: ubuntu-latest
+    env:
+      REG_PYTHON_FLOOR: '3.10'
+    steps:
+      - uses: actions/checkout@v7
+      # setup-uv publishes no moving major tag, so this is an exact release.
+      - uses: astral-sh/setup-uv@v10.2.0
+      # A venv at the floor rather than a bare symlink, so the MCP SDK the
+      # mcp suite needs can be installed into it; its bin/ holds python3.
+      - name: Put the floor interpreter first on PATH as python3
+        run: |
+          uv python install "$REG_PYTHON_FLOOR"
+          uv venv --python "$REG_PYTHON_FLOOR" "$RUNNER_TEMP/floor"
+          uv pip install --python "$RUNNER_TEMP/floor/bin/python" 'mcp>=2.3,<3'
+          echo "$RUNNER_TEMP/floor/bin" >> "$GITHUB_PATH"
+      - name: Report the interpreter
+        # A leg that silently ran on a newer Python would go green while
+        # proving nothing.
+        run: |
+          got="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
+          if [[ "$got" != "$REG_PYTHON_FLOOR" ]]; then
+              echo "::error::python3 is $got, not the floor $REG_PYTHON_FLOOR"
+              exit 1
+          fi
+          echo "python3: $(python3 --version)"
+      - name: Run the reg suites at the floor
+        run: |
+          rc=0
+          for t in tests/test_reg_*.sh; do
+              echo "::group::$t"
+              bash "$t" || { rc=1; echo "::error::$t failed on Python $REG_PYTHON_FLOOR"; }
+              echo "::endgroup::"
+          done
+          exit "$rc"
