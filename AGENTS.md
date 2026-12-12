@@ -11,7 +11,7 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 - `.claude/rules/reg/*.md`: ADR-0508
 - `.github/workflows/ci.yml`: ADR-0528
 - `.github/workflows/publish.yml`: ADR-0569
-- `.pre-commit-config.yaml`: ADR-0106, ADR-0272
+- `.pre-commit-config.yaml`: ADR-0106, ADR-0272, ADR-0575
 - `.pre-commit-hooks.yaml`: ADR-0272, ADR-0352, ADR-0425
 - `.reg/config`: ADR-0102, ADR-0149, ADR-0247, ADR-0251, ADR-0255, ADR-0314, ADR-0347, ADR-0352, ADR-0464, ADR-0469, ADR-0508
 - `AGENTS.md`: ADR-0489, ADR-0508, ADR-0563

@@ -9,6 +9,16 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.27.1] - 2026-12-12
+
+### Added
+
+- **gitleaks in pre-commit.** This repository's own commits now pass through gitleaks v8.30.1,
+  which blocks a commit that stages a token or key it recognises. GitHub's secret scanning and
+  push protection are now on for the repository, but its generic patterns need a paid plan, so
+  gitleaks covers that ground locally (ADR-0575). It catches tokens with a known shape, not every
+  password. A scan of the full history found nothing. Consumers of reg's hooks are not affected.
+
 ## [0.27.0] - 2026-12-12
 
 ### Changed
@@ -1501,7 +1511,8 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.0...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.1...HEAD
+[0.27.1]: https://github.com/telharrar/chesterton/compare/v0.27.0...v0.27.1
 [0.27.0]: https://github.com/telharrar/chesterton/compare/v0.26.2...v0.27.0
 [0.26.2]: https://github.com/telharrar/chesterton/compare/v0.26.1...v0.26.2
 [0.26.1]: https://github.com/telharrar/chesterton/compare/v0.26.0...v0.26.1

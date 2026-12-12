@@ -75,6 +75,14 @@ repos:
         args: ["--severity=info", "--external-sources",
                "--exclude=SC1090,SC1091,SC2034,SC2199,SC1083,SC2148,SC2155,SC2154,SC2163,SC2076,SC2207,SC2038,SC2064,SC2088,SC2162,SC2015,SC2153,SC2016,SC2317,SC2012,SC2059,SC2119"]
         stages: [pre-commit]
+  # GitHub scans pushes for known providers' tokens. Generic patterns
+  # (passwords, high-entropy strings) need a paid plan there, so gitleaks
+  # checks each staged change on this machine instead.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+        stages: [pre-commit]
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
