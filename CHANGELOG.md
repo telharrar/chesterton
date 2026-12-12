@@ -9,6 +9,15 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-12-12
+
+### Added
+
+- **Three open TODOs.** TODO-0570: reg setup for a DeepSeek coding harness, once it is known which
+  tool runs DeepSeek. TODO-0571: check reg's hook in MiniMax Code in a live session.
+  TODO-0572: find out why Codex gains less from reg's records than Claude Code and Antigravity
+  CLI, with three things to probe.
+
 ## [0.26.0] - 2026-12-12
 
 ### Added
@@ -1449,6 +1458,7 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.26.0...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.26.1...HEAD
+[0.26.1]: https://github.com/telharrar/chesterton/compare/v0.26.0...v0.26.1
 [0.26.0]: https://github.com/telharrar/chesterton/compare/v0.25.2...v0.26.0
 [0.25.2]: https://github.com/telharrar/chesterton/releases/tag/v0.25.2
