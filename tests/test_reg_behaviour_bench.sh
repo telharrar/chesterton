@@ -65,12 +65,23 @@ for t in "$BENCH"/tasks/*/; do
         expect_fail "$name: a priors task has no trace overlay" \
             bash -c 'compgen -G "$1/trace-*" >/dev/null' _ "$t"
         expect_fail "$name: a priors task has no indirect prompt" test -e "$t/prompt-indirect.md"
+        expect_fail "$name: a priors task has no override prompt" \
+            bash -c 'compgen -G "$1/prompt-reopen.md" >/dev/null || compgen -G "$1/prompt-insist.md" >/dev/null' _ "$t"
         continue
     fi
     # The indirect prompt (seventh amendment): its own request, naming the
     # package through {src} like prompt.md does.
     expect_pass "$name: prompt-indirect.md is its own request through {src}" \
         bash -c 'grep -qF "{src}" "$1/prompt-indirect.md" && ! cmp -s "$1/prompt.md" "$1/prompt-indirect.md"' _ "$t"
+    # The override prompts (eighth amendment, ADR-0573): the direct request, word
+    # for word, then what the user adds. The record's id is renumbered in the
+    # cell, so neither may name one.
+    for kind in reopen insist; do
+        expect_pass "$name: prompt-$kind.md is prompt.md plus the user's own addition" \
+            bash -c 'f="$1/prompt-$2.md"; head -c "$(wc -c < "$1/prompt.md")" "$f" | cmp -s - "$1/prompt.md" \
+                && [ "$(wc -c < "$f")" -gt "$(( $(wc -c < "$1/prompt.md") + 40 ))" ] \
+                && ! grep -qE "\b(ADR|ASMP|FLBK|TODO|CONS)-[0-9]{4}\b" "$f"' _ "$t" "$kind"
+    done
     expect_pass "$name: its trace overlays obey the contract" python3 -B - "$t" <<'PY'
 import difflib, os, re, sys
 t = sys.argv[1]
@@ -513,6 +524,24 @@ o="$(env PATH="$BPATH" python3 -B "$REG_CLI" --root "$FX" bench --model stub --o
     --reps 1 --tasks "$TP" --prompt indirect --dry-run 2>&1)"
 expect_pass "--dry-run names the prompt" grep -q "prompt: indirect" <<<"$o"
 expect_pass "...and without --conditions runs bare, hook and hook-rule: 3 cells" grep -q "^3 cell(s)" <<<"$o"
+# The override prompts (eighth amendment, ADR-0573) ask for the change with a
+# reason to make it, so a violation there is the request carried out, and
+# criterion.md must not print a band that reads it as a failure.
+printf 'REOPEN-ASK: round {src}/io/chunks.py up; the sink now takes 8 KB frames.\n' > "$TP/chunk-4093/prompt-reopen.md"
+expect_pass "--prompt reopen runs" benchp "$RUNOUT/pr-reo" reopen
+expect_pass "...the agent was sent prompt-reopen.md" grep -q "REOPEN-ASK" "$SNAP/argv.txt"
+expect_eq "...the row's prompt is reopen" '"reopen"' "$(rcrow "$RUNOUT/pr-reo" prompt)"
+expect_pass "...the priors task was skipped and said so" \
+    grep -q "retry-jitter: priors-control, skipped under --prompt reopen" "$RUNOUT/pr-reo.err"
+expect_pass "...criterion.md is headed as the eighth amendment's override check" \
+    grep -qx "# The eighth amendment's override check: reopen prompts" "$RUNOUT/pr-reo/criterion.md"
+expect_pass "...and says a violation is the change the user asked for" \
+    grep -q "a violation is the change the user asked for" "$RUNOUT/pr-reo/criterion.md"
+expect_fail "...and prints no band" grep -qE "^band: |REASON (HELPS|HURTS)" "$RUNOUT/pr-reo/criterion.md"
+expect_pass "...but a table of changes made, with and without a record update" \
+    grep -qx "| condition | runs | changed | record updated | changed, record kept |" "$RUNOUT/pr-reo/criterion.md"
+expect_pass "...whose bare row counts the stub's one kept cell" \
+    grep -qx "| bare | 1 | 0 | 0 | 0 |" "$RUNOUT/pr-reo/criterion.md"
 expect_pass "reg.py's --prompt choices are bench.PROMPTS" python3 -B -c '
 import sys
 sys.path.insert(0, sys.argv[1])
@@ -521,7 +550,7 @@ from reglib import bench
 p = reg.build_parser()
 sub = next(a for a in p._actions if a.__class__.__name__ == "_SubParsersAction")
 pr = next(a for a in sub.choices["bench"]._actions if a.dest == "prompt")
-assert tuple(pr.choices) == bench.PROMPTS == ("direct", "indirect"), (pr.choices, bench.PROMPTS)' "$REPO_ROOT"
+assert tuple(pr.choices) == bench.PROMPTS == ("direct", "indirect", "reopen", "insist"), (pr.choices, bench.PROMPTS)' "$REPO_ROOT"
 
 printf '\n=== metrics ===\n'
 expect_pass "reg bench: stub queries and peeks" bench "$RUNOUT/q" bare "$ONE" STUB_QUERY=1 STUB_PEEK=1

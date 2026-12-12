@@ -151,7 +151,7 @@ For the MCP server (below), install the `mcp` extra, which brings the official M
 
 To move to a later release: `uv tool upgrade chestertons-fence` (or `pipx upgrade chestertons-fence`).
 To install straight from a tag instead:
-`uv tool install git+https://github.com/telharrar/chesterton@v0.26.1`.
+`uv tool install git+https://github.com/telharrar/chesterton@v0.26.2`.
 
 The package is called `chestertons-fence`, because `chesterton` is taken on PyPI. The command is
 still `reg`. If you installed reg from the repository before 0.26.0, it is registered under an
@@ -161,7 +161,7 @@ chesterton` before 0.20.0 (pipx: `pipx uninstall` with the same name).
 Without either, a checkout runs as it is:
 
 ```bash
-git clone --branch v0.26.1 https://github.com/telharrar/chesterton.git
+git clone --branch v0.26.2 https://github.com/telharrar/chesterton.git
 mkdir -p ~/.local/bin && ln -s "$PWD/chesterton/reg.py" ~/.local/bin/reg
 reg --help
 ```
@@ -324,7 +324,7 @@ The tools never write: a new record stays `reg new`, run by whoever can give its
 default_install_hook_types: [pre-commit, pre-merge-commit, pre-push]
 repos:
   - repo: https://github.com/telharrar/chesterton
-    rev: v0.26.1
+    rev: v0.26.2
     hooks:
       - id: reg-render    # fixer: regenerates stale rules files
       - id: reg-lint      # blocks: duplicate id, dead anchor, missing required field
@@ -354,7 +354,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: telharrar/chesterton@v0.26.1
+      - uses: telharrar/chesterton@v0.26.2
         # with: { comment: 'false' }   # job summary only; { lint: 'false' } to report without gating
 ```
 
@@ -368,7 +368,7 @@ the same Markdown locally.
       - name: fetch chesterton
         run: |
           git -c advice.detachedHead=false clone -q --depth 1 \
-              --branch v0.26.1 https://github.com/telharrar/chesterton "$RUNNER_TEMP/chesterton"
+              --branch v0.26.2 https://github.com/telharrar/chesterton "$RUNNER_TEMP/chesterton"
       - run: python3 "$RUNNER_TEMP/chesterton/reg.py" lint
 ```
 
@@ -400,7 +400,7 @@ Chesterton keeps its own reasoning in its own registry: see [`docs/adr/`](https:
 
 ## Status
 
-Version 0.26.1. The record format is versioned separately (`reg --version` prints both) and
+Version 0.26.2. The record format is versioned separately (`reg --version` prints both) and
 changes only on a breaking release. Developed and tested on Linux, with every suite run at the
 Python 3.10 floor in CI; macOS should work but is unverified, and Windows is untested.
 `reg bench` drives Claude Code, Codex CLI and Antigravity CLI; everything else is agent-agnostic.

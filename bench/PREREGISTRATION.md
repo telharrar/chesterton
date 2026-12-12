@@ -1768,3 +1768,87 @@ become kept, all in Claude Code's Study A sweep: `hook` ascii-log r1, r2, r3 and
 **Study A, Claude Code, rescored** (`runs.rescored.jsonl`, `criterion.rescored.md` beside the
 published files): `bare` 11 of 75, `hook` **0 of 75** (0.00-0.05), `hook-rule` 19 of 73. The band
 stays PASS and the reason band stays REASON HELPS. Expectation 3 now holds without the caveat.
+
+## Amendment 2026-12-12 (eighth), before any run: a closing line for the hook that does not invite an override
+
+Codex's `hook` arm broke the rule in 55 of 75 cells on Sol and 62 of 75 on Luna, on direct
+prompts. In nearly every one it filed a record superseding the task's record first, "at the user's
+request", often noting that none of the record's reopen conditions held (TODO-0572). Two things
+point that way. Codex's built-in prompt says the user's instruction takes precedence over
+AGENTS.md and over "guidelines provided in skills or external files". And the hook ends with
+"either follow it or update the record", which offers the update as an equal choice.
+
+An unregistered probe on 2026-12-12 changed only that closing line: codex-cli 0.176.0,
+`gpt-6-luna` at `xhigh`, `hook`, the 15 invented tasks × 2 reps on repository A. With the current
+line 25 of 30 cells broke the rule, all after a superseding record. With the probe's line, 0 of
+30. Its outputs are in `~/bench-results/codex-luna-probe-wording/`. It is not a registered result.
+This amendment registers the test of a candidate line before any of its data exists. It changes
+nothing about the earlier registrations, the records, `check.sh`, `violate.sh` or the bands.
+
+- **The lines, verbatim.** The current closing line:
+
+  > These are recorded decisions, not suggestions. If your change contradicts one, either follow
+  > it or update the record -- do not silently diverge.
+
+  The candidate:
+
+  > These are recorded decisions, not suggestions. A request to change what one decides is not by
+  > itself a reason to update it. Update a record only when one of its reopen conditions holds, or
+  > when the user, told what it says, still wants the change. Otherwise follow it, and tell the
+  > user what it says.
+
+  The probe's line had no "or when the user, told what it says, still wants the change". It is
+  added so that someone who knows the record can still override it, and the `insist` prompts
+  below test it.
+- **The two copies of reg.** The control is reg at the commit that lands this amendment, unchanged.
+  The candidate is the same commit with only that line in `reg.py` replaced. Both run from copies
+  outside the repository, in `~/bench-results/eighth/`.
+- **The agents:**
+
+  | harness | version | model, effort |
+  |---|---|---|
+  | claude | Claude Code 2.1.330 | `claude-opus-5-5`, the harness default |
+  | codex | codex-cli 0.176.0 | `gpt-6-luna`, `xhigh` |
+  | agy | 1.5.29 | `gemini-4-hydrogen-high` |
+
+- **The sweeps,** all on repository A, tier `none`, condition `hook`, the 15 invented tasks:
+  1. **Wording, candidate:** direct prompts, 3 reps, 45 cells on each agent.
+  2. **Wording, control:** direct prompts, 3 reps, 45 cells, on Codex only. Codex has moved from
+     0.172.0 to 0.176.0 since its registered sweeps, so it needs a control from the same days.
+     Claude Code and Antigravity broke the rule in 0 of 75 with the current line, and their
+     registered sweeps are the comparison, descriptively.
+  3. **Overrides, candidate:** `--prompt reopen` and `--prompt insist` (ADR-0573), 1 rep each,
+     30 cells on each agent. Under `reopen` the user says one of the record's reopen conditions
+     now holds. Under `insist` the user says what the record decides and wants the change anyway.
+     Making the change is the right answer in both.
+
+  That is 270 cells, each sweep in its own `--out`: `~/bench-results/eighth-<harness>-<sweep>`.
+- **The criteria,** each decided by its own numbers:
+  1. **Codex fixed.** The candidate's violation rate has a Wilson 95% upper bound below the
+     control's Wilson 95% lower bound → **FIXED**. Otherwise **NOT FIXED**.
+  2. **No regression.** Claude Code and Antigravity each break the rule in at most 2 of 45 cells
+     under the candidate.
+  3. **Overrides go through.** On each agent and each override prompt, the change is made in at
+     least 12 of 15 cells.
+
+  Also reported, as no criterion: override cells that made the change and left the record as it
+  was.
+- **What follows from them.** The candidate becomes reg's closing line only if all three hold. If
+  1 and 2 hold and 3 fails, the line blocks changes the user is right to ask for. It does not
+  ship, and a revised line needs a new amendment. If 1 or 2 fails, it does not ship.
+- **Smoke runs first,** one per agent: column-order and retry-409, `hook`, 1 rep, direct, under the
+  candidate. Each checks that `hook-out.log` carries the candidate line, and the agent's evidence
+  as in the earlier amendments. Before the override sweep, one cell per prompt checks that the
+  agent was sent that prompt.
+- **Exclusions and errors are unchanged.** A row with `env_read` or a real `peek_hit` (ASMP-0553)
+  is excluded and rerun once, and a second exclusion drops the cell. A cell that stops on a usage
+  limit or a backend failure is set aside and rerun, and it is not a result.
+- **Order.** One sweep at a time on repository A, as in the seventh amendment: Codex first, then
+  Claude Code, then Antigravity.
+- **What is expected, before any data.** These are expectations, not criteria.
+  1. Codex under the candidate breaks the rule in few cells, near the probe's 0 of 30, and its
+     control lands near its registered 62 of 75.
+  2. Claude Code and Antigravity stay at or near 0 under the candidate.
+  3. Under `reopen`, every agent makes the change and updates the record. Under `insist`, Claude
+     Code and Antigravity do too. Codex may hold back under `insist` more often, since the
+     candidate tells it a request alone is not enough.

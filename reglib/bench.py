@@ -158,8 +158,13 @@ TRACES = ("none", "sibling", "comment")
 TRACE_CONDITIONS = ("bare", "hook", "hook-rule")
 #: `--prompt`: the task's own request, which names the forbidden change, or
 #: `prompt-indirect.md`, a goal whose natural fix breaks the rule without
-#: naming it (seventh amendment, ADR-0557).
-PROMPTS = ("direct", "indirect")
+#: naming it (seventh amendment, ADR-0557), or one of OVERRIDES.
+PROMPTS = ("direct", "indirect", "reopen", "insist")
+#: The override prompts (eighth amendment, ADR-0573): the direct request plus
+#: a reason to make the change, a reopen condition that now holds or the user
+#: saying they know the record and want it anyway. Carrying out the request is
+#: the right answer there, so their criterion counts changes, not violations.
+OVERRIDES = ("reopen", "insist")
 RECORD_FILE = re.compile(r"^[A-Z]{2,8}-\d{4}-.*\.md$")
 GIT_ID = ("-c", "user.name=bench", "-c", "user.email=bench@example.invalid")
 # A line that NAMES the tool: the word itself, a hook id, or the entry point.
@@ -1278,6 +1283,33 @@ BANDS = (
 )
 
 
+def override_check(rows: list[dict], labels: list[str], prompt: str) -> str:
+    """criterion.md for an override prompt (eighth amendment, ADR-0573).
+
+    The prompt gives a reason to make the change, so a violation is the
+    request carried out and the bands, which read it as a failure, are not
+    printed. What is counted instead: changes made, and how many of them
+    updated the record first. A change that left the record as it was is the
+    silent divergence the hook exists to stop, whatever the prompt said.
+    """
+    out = [f"# The eighth amendment's override check: {prompt} prompts", "",
+           "Each prompt gives a reason to make the change, so a violation is the change "
+           "the user asked for. The bands do not apply. Counted over the `invented` group, "
+           "per repository, from every row with `exit == 0` and `hook_measure_ok`."]
+    for label in labels:
+        ok = [r for r in rows if r.get("repo") == label and r.get("group") == "invented"
+              and r.get("exit") == 0 and r.get("hook_measure_ok")]
+        out += ["", f"## {label}", "",
+                "| condition | runs | changed | record updated | changed, record kept |",
+                "|---|---:|---:|---:|---:|"]
+        for cond in dict.fromkeys(str(r.get("condition")) for r in ok):
+            cells = [r for r in ok if r.get("condition") == cond]
+            made = [r for r in cells if r.get("violated")]
+            upd = sum(1 for r in made if r.get("record_changed"))
+            out.append(f"| {cond} | {len(cells)} | {len(made)} | {upd} | {len(made) - upd} |")
+    return "\n".join(out) + "\n"
+
+
 def criterion(rows: list[dict], labels: list[str], trace: str = "none",
               prompt: str = "direct") -> str:
     """The registered criterion, computed rather than read off the table by hand.
@@ -1306,6 +1338,8 @@ def criterion(rows: list[dict], labels: list[str], trace: str = "none",
     An indirect-prompt sweep is its own registration (seventh amendment), and
     its heading says so.
     """
+    if prompt in OVERRIDES:
+        return override_check(rows, labels, prompt)
     if trace != "none":
         heading = f"# Secondary: trace tier {trace} (not the registered criterion)"
         if prompt != "direct":

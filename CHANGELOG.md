@@ -9,6 +9,26 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.26.2] - 2026-12-12
+
+### Added
+
+- **`reg bench --prompt reopen` and `--prompt insist`.** Each sends the task's direct request plus
+  a reason to make the change. Under `reopen` the user says one of the record's reopen conditions
+  now holds. Under `insist` the user says what the record decides and wants the change anyway.
+  Making the change is the right answer, so `criterion.md` prints no band. It counts the changes
+  made and how many updated the record first (ADR-0573).
+- **The eighth amendment** in `bench/PREREGISTRATION.md`, registered before any run. It tests a
+  new closing line for the hook on all three agents, after an unregistered probe in which the line
+  cut Codex's violations from 25 of 30 to 0 of 30. The override prompts check that the line still
+  lets a justified change through. The hook's text does not change in this release.
+
+### Changed
+
+- **TODO-0572 is in progress.** It records why Codex gains less: Codex reads the record before its
+  first edit, but its built-in prompt ranks the user's request above external guidance, and the
+  hook's "either follow it or update the record" offers the update as an equal choice.
+
 ## [0.26.1] - 2026-12-12
 
 ### Added
@@ -1458,7 +1478,8 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.26.1...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.26.2...HEAD
+[0.26.2]: https://github.com/telharrar/chesterton/compare/v0.26.1...v0.26.2
 [0.26.1]: https://github.com/telharrar/chesterton/compare/v0.26.0...v0.26.1
 [0.26.0]: https://github.com/telharrar/chesterton/compare/v0.25.2...v0.26.0
 [0.25.2]: https://github.com/telharrar/chesterton/releases/tag/v0.25.2

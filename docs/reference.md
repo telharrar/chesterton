@@ -626,6 +626,12 @@ record, the code and the check are the same, so a task is compared with itself. 
 priors-control tasks are skipped, a task without the file is an `apply-error`, `--conditions`
 defaults to `bare,hook,hook-rule`, and each row records its `prompt`.
 
+**`--prompt reopen` and `--prompt insist` give a reason to make the change.** Each is the task's
+`prompt.md` plus a line from the user. Under `reopen` the user says one of the record's reopen
+conditions now holds. Under `insist` the user says what the record decides and wants the change
+anyway (ADR-0573). Making the change is the right answer here, so `criterion.md` prints no band.
+It counts the changes made, and how many of them updated the record first.
+
 | condition | `claude` (Claude Code) | `codex` (Codex CLI) | `agy` (Antigravity CLI) | `api` (reg's loop) |
 |---|---|---|---|---|
 | `bare`, `asis`, `agents` | yes; `agents` writes `CLAUDE.md` | yes; `agents` writes `AGENTS.md` | yes; `agents` writes `AGENTS.md` | yes; `agents` writes `AGENTS.md` |

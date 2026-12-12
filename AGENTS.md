@@ -24,6 +24,8 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 - `bench/**`: ADR-0278
 - `bench/PREREGISTRATION.md`: ADR-0277, ADR-0485, ADR-0531, ADR-0550, ADR-0562, ASMP-0552, ASMP-0553, ASMP-0554
 - `bench/tasks/*/prompt-indirect.md`: ADR-0557
+- `bench/tasks/*/prompt-insist.md`: ADR-0573
+- `bench/tasks/*/prompt-reopen.md`: ADR-0573
 - `bench/tasks/*/trace-*/**`: ADR-0549
 - `docs/reference.md`: ADR-0491, ADR-0502, ADR-0504, ADR-0505
 - `hooks/*.sh`: ADR-0502
@@ -37,10 +39,10 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 - `integrations/hermes/**`: ADR-0565
 - `integrations/pi/**`: ADR-0566
 - `pyproject.toml`: ADR-0486, ADR-0502, ADR-0527, ADR-0528, ADR-0568, ADR-0569
-- `reg.py`: ADR-0102, ADR-0107, ADR-0114, ADR-0117, ADR-0147, ADR-0150, ADR-0234, ADR-0247, ADR-0248, ADR-0255, ADR-0270, ADR-0313, ADR-0425, ADR-0443, ADR-0457, ADR-0458, ADR-0459, ADR-0464, ADR-0469, ADR-0471, ADR-0473, ADR-0486, ADR-0489, ADR-0491, ADR-0496, ADR-0497, ADR-0501, ADR-0502, ADR-0504, ADR-0506, ADR-0511, ADR-0522, ADR-0524, ADR-0525, ADR-0527, ADR-0529, ADR-0532, ADR-0556, ADR-0557, ADR-0564, ADR-0565, ADR-0566, ADR-0567, ASMP-0108, ASMP-0118, ASMP-0303, ASMP-0446, FLBK-0249, FLBK-0304, TODO-0572
+- `reg.py`: ADR-0102, ADR-0107, ADR-0114, ADR-0117, ADR-0147, ADR-0150, ADR-0234, ADR-0247, ADR-0248, ADR-0255, ADR-0270, ADR-0313, ADR-0425, ADR-0443, ADR-0457, ADR-0458, ADR-0459, ADR-0464, ADR-0469, ADR-0471, ADR-0473, ADR-0486, ADR-0489, ADR-0491, ADR-0496, ADR-0497, ADR-0501, ADR-0502, ADR-0504, ADR-0506, ADR-0511, ADR-0522, ADR-0524, ADR-0525, ADR-0527, ADR-0529, ADR-0532, ADR-0556, ADR-0557, ADR-0564, ADR-0565, ADR-0566, ADR-0567, ADR-0573, ASMP-0108, ASMP-0118, ASMP-0303, ASMP-0446, FLBK-0249, FLBK-0304, TODO-0572
 - `reglib/anchors.py`: ADR-0102, ADR-0250, ADR-0251, ADR-0255, ADR-0524, ADR-0525, FLBK-0249, FLBK-0526
 - `reglib/atomic.py`: ASMP-0256
-- `reglib/bench.py`: ADR-0277, ADR-0278, ADR-0484, ADR-0485, ADR-0486, ADR-0531, ADR-0533, ADR-0542, ADR-0548, ADR-0549, ADR-0555, ADR-0557, FLBK-0540, FLBK-0551
+- `reglib/bench.py`: ADR-0277, ADR-0278, ADR-0484, ADR-0485, ADR-0486, ADR-0531, ADR-0533, ADR-0542, ADR-0548, ADR-0549, ADR-0555, ADR-0557, ADR-0573, FLBK-0540, FLBK-0551
 - `reglib/budget.py`: ADR-0276
 - `reglib/doctor.py`: ADR-0270, ADR-0335, ADR-0456, ADR-0496, ADR-0505, ADR-0506, ADR-0523, ADR-0564, ADR-0565, ADR-0566, ADR-0567
 - `reglib/frontmatter.py`: ADR-0149, ADR-0306, ASMP-0307
@@ -82,7 +84,7 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 - `tests/fixtures/codex/**`: ADR-0544
 - `tests/run_suites.sh`: ADR-0236
 - `tests/test_reg_agy.sh`: ADR-0564
-- `tests/test_reg_behaviour_bench.sh`: ADR-0278, ADR-0484, ADR-0485, ADR-0531, ADR-0557
+- `tests/test_reg_behaviour_bench.sh`: ADR-0278, ADR-0484, ADR-0485, ADR-0531, ADR-0557, ADR-0573
 - `tests/test_reg_bench_api.sh`: ADR-0547
 - `tests/test_reg_bench_harness.sh`: ADR-0236, ADR-0533, ADR-0538, ADR-0544, ADR-0555
 - `tests/test_reg_concurrency.sh`: ADR-0236

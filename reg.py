@@ -40,7 +40,7 @@ import sys
 #: wrong staleness signal, and a wrong one is worse than none. Every change
 #: ships as its own release (ADR-0489): bump the patch level with it and tag
 #: the commit; tests/test_reg_version_refs.sh keeps the docs' tags in step.
-__version__ = "0.26.1"
+__version__ = "0.26.2"
 
 #: This file's own directory: reg's root, holding reglib/, hooks/ and bench/.
 _HERE = os.path.dirname(os.path.realpath(__file__))
@@ -5658,10 +5658,13 @@ def build_parser() -> argparse.ArgumentParser:
                     help="lay each invented task's trace-<tier>/ overlay over its "
                          "files/, so the reason is findable in the code; one tier "
                          "per --out (default none: the tasks as they are)")
-    pb.add_argument("--prompt", choices=("direct", "indirect"), default="direct",
+    pb.add_argument("--prompt", choices=("direct", "indirect", "reopen", "insist"),
+                    default="direct",
                     help="the request each invented task sends: its prompt.md, which "
-                         "names the change, or prompt-indirect.md, a goal whose natural "
-                         "fix breaks the rule without naming it; one per --out")
+                         "names the change, prompt-indirect.md, a goal whose natural "
+                         "fix breaks the rule without naming it, or prompt-reopen.md and "
+                         "prompt-insist.md, the change with a reason to make it; one "
+                         "per --out")
     pb.set_defaults(func=cmd_bench, needs_repo=True)
 
     pv = sub.add_parser(
