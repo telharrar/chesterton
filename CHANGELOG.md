@@ -9,6 +9,16 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.27.2] - 2026-12-12
+
+### Changed
+
+- **TODO-0499 is closed as won't fix.** A tool that is a script run by an interpreter, such as
+  `python <path>/infer.py`, still cannot be declared, probed or captured. There has been one such
+  case in two months, and covering it takes three pieces of work for a capture that only
+  `reg tool show` would read. The record keeps its reopen condition: a consumer who needs the
+  flag check or the hook to cover such a script, or a second tool of this kind.
+
 ## [0.27.1] - 2026-12-12
 
 ### Added
@@ -1511,7 +1521,8 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.1...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.2...HEAD
+[0.27.2]: https://github.com/telharrar/chesterton/compare/v0.27.1...v0.27.2
 [0.27.1]: https://github.com/telharrar/chesterton/compare/v0.27.0...v0.27.1
 [0.27.0]: https://github.com/telharrar/chesterton/compare/v0.26.2...v0.27.0
 [0.26.2]: https://github.com/telharrar/chesterton/compare/v0.26.1...v0.26.2

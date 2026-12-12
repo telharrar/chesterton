@@ -2,7 +2,8 @@
 id: TODO-0499
 kind: deferred
 title: A tool that is a script run by an interpreter cannot be declared, probed or captured
-disposition: open
+disposition: wontfix
+reason: One case in two months, and covering it takes three pieces of work (a locator for interpreter plus script, probe and capture through the interpreter, and invocation extraction that reads the interpreter's argument) for a capture that today only reg tool show would read.
 reopen_when: A consumer needs the flag check or the hook to cover a script run as 'python <path>/script.py', or a second interpreter-run tool is declared.
 affects:
   - reglib/tools.py
