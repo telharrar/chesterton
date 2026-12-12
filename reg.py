@@ -40,7 +40,7 @@ import sys
 #: wrong staleness signal, and a wrong one is worse than none. Every change
 #: ships as its own release (ADR-0489): bump the patch level with it and tag
 #: the commit; tests/test_reg_version_refs.sh keeps the docs' tags in step.
-__version__ = "0.26.2"
+__version__ = "0.27.0"
 
 #: This file's own directory: reg's root, holding reglib/, hooks/ and bench/.
 _HERE = os.path.dirname(os.path.realpath(__file__))
@@ -5065,11 +5065,16 @@ def _hook_context(payload: dict, root: str, budget_arg: "int | None") -> str:
             # Only when a record is actually up there. The sentence asserts
             # that everything above it is a recorded decision, and a
             # tools-only block is inventory -- claiming otherwise is a false
-            # statement about text the model is about to act on.
+            # statement about text the model is about to act on. The rest is
+            # the eighth amendment's line (ADR-0574): "either follow it or
+            # update the record" read as an equal choice, and Codex updated
+            # the record on request in 37 of 45 cells.
             context += (
-                "\n\nThese are recorded decisions, not suggestions. If your change "
-                "contradicts one, either follow it or update the record -- do not "
-                "silently diverge."
+                "\n\nThese are recorded decisions, not suggestions. A request to "
+                "change what one decides is not by itself a reason to update it. "
+                "Update a record only when one of its reopen conditions holds, or "
+                "when the user, told what it says, still wants the change. "
+                "Otherwise follow it, and tell the user what it says."
             )
 
     # AFTER the response is built and BEFORE it is printed, so the log

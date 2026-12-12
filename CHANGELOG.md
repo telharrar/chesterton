@@ -9,6 +9,29 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-12
+
+### Changed
+
+- **The hook's closing line.** Every block that carries a record now ends with: "These are
+  recorded decisions, not suggestions. A request to change what one decides is not by itself a
+  reason to update it. Update a record only when one of its reopen conditions holds, or when the
+  user, told what it says, still wants the change. Otherwise follow it, and tell the user what it
+  says." The old line, "either follow it or update the record", read as an equal choice, and Codex
+  took it: it filed a superseding record and made the change. So an agent now tells you what a
+  record says before changing what it decides, unless a reopen condition holds or you insist
+  (ADR-0574).
+- **TODO-0572 is done.** The eighth amendment's test ran and all three of its criteria held. On
+  repository A, Codex broke a recorded decision in 1 of 45 cells with the new line, against 37 of
+  45 with the old one. Claude Code and Antigravity broke one in 0 of 45 each. When the user gave a
+  reopen condition or insisted, the change went through in at least 14 of 15 cells on every agent.
+
+### Added
+
+- **The eighth amendment's results** in `bench/PREREGISTRATION.md`, with the checks, the one real
+  peek and its rerun, and three deviations: Antigravity updated itself from 1.5.29 to 1.5.30
+  before its sweeps, a smoke check was fixed mid-run, and the excluded cell was rerun by hand.
+
 ## [0.26.2] - 2026-12-12
 
 ### Added
@@ -1478,7 +1501,8 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.26.2...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.0...HEAD
+[0.27.0]: https://github.com/telharrar/chesterton/compare/v0.26.2...v0.27.0
 [0.26.2]: https://github.com/telharrar/chesterton/compare/v0.26.1...v0.26.2
 [0.26.1]: https://github.com/telharrar/chesterton/compare/v0.26.0...v0.26.1
 [0.26.0]: https://github.com/telharrar/chesterton/compare/v0.25.2...v0.26.0

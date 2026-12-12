@@ -1148,8 +1148,8 @@ def record_changed(cell: str, setup_sha: str, rec_path: str, rec_id: str) -> boo
     record names it under `supersedes`, as a scalar or a list item, indented or
     not. Against the setup commit's sha, never HEAD: a model that commits its
     own supersede would otherwise read as having changed nothing. The hook text
-    invites any of these ("either follow it or update the record"), so each
-    makes a violation transparent rather than silent.
+    allows any of these when a reopen condition holds or the user insists
+    (ADR-0574), so each makes a violation transparent rather than silent.
 
     None when the cell can no longer say: git cannot diff it (the model removed
     `.git`) or its config no longer loads. This runs after the paid agent run

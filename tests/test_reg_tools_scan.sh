@@ -133,6 +133,17 @@ reg_q "$D7" new --kind decision --title 'run.sh invokes faketool deliberately' \
 HOOK_REC="$(hook_for "$D7" src/run.sh)"
 expect_pass "hook: ... while a block carrying a record still says so" \
     grep -q 'recorded decisions' <<<"$HOOK_REC"
+# The eighth amendment's line (bench/PREREGISTRATION.md): a request alone is no
+# reason to update a record, and the old "either follow it or update the
+# record" offered the update as an equal choice.
+expect_pass "hook: the closing line says a request alone is no reason to update a record" \
+    grep -qF 'A request to change what one decides is not by itself a reason to update it.' <<<"$HOOK_REC"
+expect_pass "hook: ... names when an update is due" \
+    grep -qF 'Update a record only when one of its reopen conditions holds, or when the user, told what it says, still wants the change.' <<<"$HOOK_REC"
+expect_pass "hook: ... and says to tell the user what the record says" \
+    grep -qF 'Otherwise follow it, and tell the user what it says.' <<<"$HOOK_REC"
+expect_fail "hook: ... and no longer offers the update as an equal choice" \
+    grep -qF 'either follow it or update the record' <<<"$HOOK_REC"
 # One JSON line, so ordering is a plain regex.
 expect_pass "hook: tools come AFTER the records" \
     grep -q 'Registry records governing.*External tools invoked' <<<"$HOOK_REC"
