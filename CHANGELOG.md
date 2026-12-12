@@ -9,6 +9,18 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.27.3] - 2026-12-12
+
+### Changed
+
+- **The README opens with what sets Chesterton apart and the evidence for it.** A record names
+  the files and functions it governs, so an agent gets it when it edits one of them, without
+  searching. Then the benchmark numbers: with the hook, Claude Code and Antigravity CLI broke a
+  planted rule in 0 of 75 runs each, and Codex CLI in 1 of 45 since 0.27.0. The agent list now
+  names every integration, not only Claude Code.
+- **"Does it work?" covers 0.27.0.** It said Codex made the change anyway. That was true of the
+  hook's earlier wording, and the section now says so and gives the eighth amendment's results.
+
 ## [0.27.2] - 2026-12-12
 
 ### Changed
@@ -1521,7 +1533,8 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.2...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.3...HEAD
+[0.27.3]: https://github.com/telharrar/chesterton/compare/v0.27.2...v0.27.3
 [0.27.2]: https://github.com/telharrar/chesterton/compare/v0.27.1...v0.27.2
 [0.27.1]: https://github.com/telharrar/chesterton/compare/v0.27.0...v0.27.1
 [0.27.0]: https://github.com/telharrar/chesterton/compare/v0.26.2...v0.27.0

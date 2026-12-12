@@ -17,12 +17,24 @@ fallback nobody remembers adding. The next person to meet one, human or coding a
 knows why it is there or quietly removes it. Chesterton writes the *why* down as a small record,
 anchors it to the files it governs, and delivers it at the moment those files are edited.
 
+That last step is what a decision log, an ADR folder or a notes file does not do: they wait for
+someone to look. A Chesterton record names the files and functions it governs, so an agent gets
+it when it edits one of them, without searching. The command is `reg`.
+
+**We measured whether it works.** In tests registered before any run, each task planted a record
+that forbids one change, then asked a coding agent for that change. Without reg, Claude Code made
+it in 26 of 75 runs. With reg's hook, Claude Code and Antigravity CLI made it in 0 of 75 runs
+each. Codex CLI still made it in 37 of 45 runs with the hook's earlier wording, and in 1 of 45
+since 0.27.0 reworded it. [Does it work?](#does-it-work) has the details.
+
 - **One fact per file.** Plain Markdown with a strict header, committed with your code. No server,
   no database, no dependencies beyond Python's standard library.
 - **Anchored, not filed away.** Each record names the paths it governs, so
   `reg query --file src/config.py` returns exactly what applies to that file.
-- **Delivered to agents.** A Claude Code hook injects the governing records on every edit, and
-  `reg render` compiles them into Cursor, Copilot, Claude and `AGENTS.md` rules files.
+- **Delivered to agents.** Hooks put the governing records in front of Claude Code, Codex CLI and
+  Antigravity CLI when they edit a file, with a plugin for Hermes and an extension for pi.
+  `reg render` compiles them into Cursor, Copilot, Claude and `AGENTS.md` rules files, and
+  `reg mcp` serves them to any MCP client.
 - **Kept honest.** A blocking lint catches dead anchors and duplicate ids, and every record
   carries a falsifier: the event that would make its reasoning wrong, optionally with a command
   that checks for it.
@@ -97,12 +109,19 @@ the protected code in 26 of 75 runs. It kept the code only when it happened to f
 while searching. With the hook, neither agent broke a rule in 225 runs each, across three variants
 of the tasks. The two studies below added 150 hooked runs each, with the same result.
 
-**Codex made the change anyway, but it said so first.** Codex did what the task asked in most
-runs, with the hook or without it. The difference is what it left behind. With the hook, it
-changed the code in 241 runs, and in 239 of them it first superseded or edited the record.
-Without the hook, it never did. So on Codex, reg does not stop the change. It turns it into a
-decision that shows up in the pull request, where someone can review it. Since 0.19.23, the
-pull-request comment puts the old reason next to the new one.
+**With the hook's earlier wording, Codex made the change anyway, but it said so first.** Codex
+did what the task asked in most runs, with the hook or without it. The difference is what it left
+behind. With the hook, it changed the code in 241 runs, and in 239 of them it first superseded or
+edited the record. Without the hook, it never did. Since 0.19.23, the pull-request comment puts
+the old reason next to the new one.
+
+**Since 0.27.0, Codex follows the record too.** The hook used to end with "either follow it or
+update the record", and Codex read that as an equal choice. 0.27.0 says instead that a request
+alone is no reason to update a record, and names when one is. On Codex with Luna, the change went
+from 37 of 45 runs to 1 of 45. Claude Code and Antigravity stayed at 0 of 45. When the user said a
+reopen condition now held, or knew the record and insisted, every agent still made the change, in
+at least 14 of 15 runs. The other Codex figures in this section were measured with the earlier
+wording.
 
 **A comment in the code is not enough.** In one variant, a comment next to the constant stated the
 reason. Without the hook, Claude still broke the rule in 12 of 75 runs. Codex on Luna broke it in
@@ -153,7 +172,7 @@ For the MCP server (below), install the `mcp` extra, which brings the official M
 
 To move to a later release: `uv tool upgrade chestertons-fence` (or `pipx upgrade chestertons-fence`).
 To install straight from a tag instead:
-`uv tool install git+https://github.com/telharrar/chesterton@v0.27.2`.
+`uv tool install git+https://github.com/telharrar/chesterton@v0.27.3`.
 
 The package is called `chestertons-fence`, because `chesterton` is taken on PyPI. The command is
 still `reg`. If you installed reg from the repository before 0.26.0, it is registered under an
@@ -163,7 +182,7 @@ chesterton` before 0.20.0 (pipx: `pipx uninstall` with the same name).
 Without either, a checkout runs as it is:
 
 ```bash
-git clone --branch v0.27.2 https://github.com/telharrar/chesterton.git
+git clone --branch v0.27.3 https://github.com/telharrar/chesterton.git
 mkdir -p ~/.local/bin && ln -s "$PWD/chesterton/reg.py" ~/.local/bin/reg
 reg --help
 ```
@@ -326,7 +345,7 @@ The tools never write: a new record stays `reg new`, run by whoever can give its
 default_install_hook_types: [pre-commit, pre-merge-commit, pre-push]
 repos:
   - repo: https://github.com/telharrar/chesterton
-    rev: v0.27.2
+    rev: v0.27.3
     hooks:
       - id: reg-render    # fixer: regenerates stale rules files
       - id: reg-lint      # blocks: duplicate id, dead anchor, missing required field
@@ -356,7 +375,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: telharrar/chesterton@v0.27.2
+      - uses: telharrar/chesterton@v0.27.3
         # with: { comment: 'false' }   # job summary only; { lint: 'false' } to report without gating
 ```
 
@@ -370,7 +389,7 @@ the same Markdown locally.
       - name: fetch chesterton
         run: |
           git -c advice.detachedHead=false clone -q --depth 1 \
-              --branch v0.27.2 https://github.com/telharrar/chesterton "$RUNNER_TEMP/chesterton"
+              --branch v0.27.3 https://github.com/telharrar/chesterton "$RUNNER_TEMP/chesterton"
       - run: python3 "$RUNNER_TEMP/chesterton/reg.py" lint
 ```
 
@@ -402,7 +421,7 @@ Chesterton keeps its own reasoning in its own registry: see [`docs/adr/`](https:
 
 ## Status
 
-Version 0.27.2. The record format is versioned separately (`reg --version` prints both) and
+Version 0.27.3. The record format is versioned separately (`reg --version` prints both) and
 changes only on a breaking release. Developed and tested on Linux, with every suite run at the
 Python 3.10 floor in CI; macOS should work but is unverified, and Windows is untested.
 `reg bench` drives Claude Code, Codex CLI and Antigravity CLI; everything else is agent-agnostic.
