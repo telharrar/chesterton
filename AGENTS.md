@@ -9,6 +9,7 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 
 - `.claude-plugin/*.json`: ADR-0523
 - `.claude/rules/reg/*.md`: ADR-0508
+- `.github/workflows/*.yml`: ADR-0576
 - `.github/workflows/ci.yml`: ADR-0528
 - `.github/workflows/publish.yml`: ADR-0569
 - `.pre-commit-config.yaml`: ADR-0106, ADR-0272, ADR-0575
@@ -115,6 +116,7 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 - `tests/test_reg_tools_scan.sh`: ADR-0114, ADR-0117, ADR-0234, ADR-0469, ASMP-0113, ASMP-0521
 - `tests/test_reg_version_refs.sh`: ADR-0489
 - `tests/test_reg_wheel.sh`: ADR-0486, ADR-0501, ADR-0502, ADR-0504, ADR-0568
+- `tests/test_reg_workflows.sh`: ADR-0576
 - `tests/test_run_suites.sh`: ADR-0236
 <!-- reg:index:end -->
 

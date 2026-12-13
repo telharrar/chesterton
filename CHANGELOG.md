@@ -9,6 +9,20 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.27.4] - 2026-12-13
+
+### Security
+
+- **The workflows run only the action code they name by commit (ADR-0576).** Every external
+  action in CI and in the publish workflow, `pypa/gh-action-pypi-publish` included, is pinned to a
+  full commit sha with its release in a comment beside it. A moved tag or branch upstream no
+  longer changes what runs while the publish job can upload to PyPI. Each pin is the release the
+  workflow already used, so no tool version changed.
+- **CI's token is read-only unless a job asks for more, and no checkout keeps it.** `ci.yml` now
+  says `contents: read` itself instead of relying on the repository default, and every checkout
+  sets `persist-credentials: false`. `tests/test_reg_workflows.sh` refuses a tag, a branch, a
+  short sha, a pin with no release comment, and a checkout that keeps the token.
+
 ## [0.27.3] - 2026-12-12
 
 ### Changed
@@ -1533,7 +1547,8 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.3...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.4...HEAD
+[0.27.4]: https://github.com/telharrar/chesterton/compare/v0.27.3...v0.27.4
 [0.27.3]: https://github.com/telharrar/chesterton/compare/v0.27.2...v0.27.3
 [0.27.2]: https://github.com/telharrar/chesterton/compare/v0.27.1...v0.27.2
 [0.27.1]: https://github.com/telharrar/chesterton/compare/v0.27.0...v0.27.1

@@ -22,9 +22,10 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v7
-      # setup-uv publishes no moving major tag, so this is an exact release.
-      - uses: astral-sh/setup-uv@v10.2.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7  # v10.2.0
       - name: The release's tag names the version reg.py declares
         run: |
           want="v$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' reg.py)"
@@ -36,4 +37,4 @@ jobs:
       - name: Build the sdist and the wheel
         run: uv build
       - name: Upload to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3

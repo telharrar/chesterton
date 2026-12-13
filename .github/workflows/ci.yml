@@ -6,14 +6,23 @@ on:
   pull_request:
     branches: [ main ]
 
+# Read-only unless a job asks for more, whatever the repository default is.
+# Every external action is pinned to a full commit sha with its release beside
+# it (ADR-0576), and no checkout keeps the token in .git/config: no job
+# here pushes, and a fetch of this public repository needs no credential.
+permissions:
+  contents: read
+
 jobs:
   pre-commit:
     # The commit-stage hooks, including chesterton's own reg-lint over its own
     # registry: the tool is gated by itself.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.x'
       - name: Install pre-commit
@@ -25,13 +34,15 @@ jobs:
     # Every suite, on the latest 3.x. Discovered by glob, never a hand-kept list.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.x'
       # tests/test_reg_wheel.sh builds and installs the wheel with uv, and
       # fails rather than skipping without it.
-      - uses: astral-sh/setup-uv@v10.2.0
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7  # v10.2.0
       # tests/test_reg_mcp.sh drives `reg mcp` with the SDK's own client, and
       # fails under CI rather than skipping without it.
       - name: Install the MCP SDK (the chestertons-fence[mcp] extra)
@@ -55,7 +66,9 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ./
 
   reg-python-floor:
@@ -71,9 +84,10 @@ jobs:
     env:
       REG_PYTHON_FLOOR: '3.10'
     steps:
-      - uses: actions/checkout@v7
-      # setup-uv publishes no moving major tag, so this is an exact release.
-      - uses: astral-sh/setup-uv@v10.2.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7  # v10.2.0
       # A venv at the floor rather than a bare symlink, so the MCP SDK the
       # mcp suite needs can be installed into it; its bin/ holds python3.
       - name: Put the floor interpreter first on PATH as python3
