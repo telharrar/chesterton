@@ -9,9 +9,9 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 
 - `.claude-plugin/*.json`: ADR-0523
 - `.claude/rules/reg/*.md`: ADR-0508
-- `.github/workflows/*.yml`: ADR-0576
+- `.github/workflows/*.yml`: ADR-0576, ADR-0579, ADR-0580
 - `.github/workflows/ci.yml`: ADR-0528
-- `.github/workflows/publish.yml`: ADR-0569
+- `.github/workflows/publish.yml`: ADR-0569, ADR-0577, ADR-0578, TODO-0581
 - `.pre-commit-config.yaml`: ADR-0106, ADR-0272, ADR-0575
 - `.pre-commit-hooks.yaml`: ADR-0272, ADR-0352, ADR-0425
 - `.reg/config`: ADR-0102, ADR-0149, ADR-0247, ADR-0251, ADR-0255, ADR-0314, ADR-0347, ADR-0352, ADR-0464, ADR-0469, ADR-0508
@@ -39,7 +39,7 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 - `integrations/github/report.sh`: ADR-0529
 - `integrations/hermes/**`: ADR-0565
 - `integrations/pi/**`: ADR-0566
-- `pyproject.toml`: ADR-0486, ADR-0502, ADR-0527, ADR-0528, ADR-0568, ADR-0569
+- `pyproject.toml`: ADR-0486, ADR-0502, ADR-0527, ADR-0528, ADR-0568, ADR-0569, ADR-0579
 - `reg.py`: ADR-0102, ADR-0107, ADR-0114, ADR-0117, ADR-0147, ADR-0150, ADR-0234, ADR-0247, ADR-0248, ADR-0255, ADR-0270, ADR-0313, ADR-0425, ADR-0443, ADR-0457, ADR-0458, ADR-0459, ADR-0464, ADR-0469, ADR-0471, ADR-0473, ADR-0486, ADR-0489, ADR-0491, ADR-0496, ADR-0497, ADR-0501, ADR-0502, ADR-0504, ADR-0506, ADR-0511, ADR-0522, ADR-0524, ADR-0525, ADR-0527, ADR-0529, ADR-0532, ADR-0556, ADR-0557, ADR-0564, ADR-0565, ADR-0566, ADR-0567, ADR-0573, ADR-0574, ASMP-0108, ASMP-0118, ASMP-0303, ASMP-0446, FLBK-0249, FLBK-0304
 - `reglib/anchors.py`: ADR-0102, ADR-0250, ADR-0251, ADR-0255, ADR-0524, ADR-0525, FLBK-0249, FLBK-0526
 - `reglib/atomic.py`: ASMP-0256
@@ -116,8 +116,9 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 - `tests/test_reg_tools_scan.sh`: ADR-0114, ADR-0117, ADR-0234, ADR-0469, ASMP-0113, ASMP-0521
 - `tests/test_reg_version_refs.sh`: ADR-0489
 - `tests/test_reg_wheel.sh`: ADR-0486, ADR-0501, ADR-0502, ADR-0504, ADR-0568
-- `tests/test_reg_workflows.sh`: ADR-0576
+- `tests/test_reg_workflows.sh`: ADR-0576, ADR-0577
 - `tests/test_run_suites.sh`: ADR-0236
+- `uv.lock`: ADR-0579
 <!-- reg:index:end -->
 
 ## Code comments

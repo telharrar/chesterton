@@ -9,6 +9,25 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.27.5] - 2026-12-13
+
+### Security
+
+- **Building and uploading to PyPI are separate jobs (ADR-0577).** The `build` job holds a
+  read-only token and no OIDC permission. The `upload` job holds the OIDC permission and nothing
+  else: it checks out nothing, runs no package code, and uploads only the two files `build` made
+  in the same run, after matching their names and sha256 digests.
+- **A release is checked against its source, not only its version.** Before building, the publish
+  workflow checks that the tag still names the run's commit, that the commit is on `main`, and
+  that CI passed on it. CI is usually still running when the release is published, so the job
+  waits for it. After building, it checks that `dist/` holds exactly the wheel and the sdist and
+  that both declare the release's version. The digests are in the run's summary.
+- **`main` and the `v*` tags are protected (ADR-0578).** Rulesets forbid deleting or force-pushing
+  `main`, and deleting or moving a release tag. New tags are created as before.
+- **Dependabot alerts, Dependabot security updates and CodeQL are on (ADR-0579, ADR-0580).**
+  CodeQL default setup scans Python, the TypeScript extensions and the workflows. TODO-0581 tracks
+  the PyPI-side check of the trusted publisher, which only the owner can do.
+
 ## [0.27.4] - 2026-12-13
 
 ### Security
@@ -1547,7 +1566,8 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.4...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.5...HEAD
+[0.27.5]: https://github.com/telharrar/chesterton/compare/v0.27.4...v0.27.5
 [0.27.4]: https://github.com/telharrar/chesterton/compare/v0.27.3...v0.27.4
 [0.27.3]: https://github.com/telharrar/chesterton/compare/v0.27.2...v0.27.3
 [0.27.2]: https://github.com/telharrar/chesterton/compare/v0.27.1...v0.27.2

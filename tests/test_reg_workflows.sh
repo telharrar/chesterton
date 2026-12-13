@@ -96,4 +96,74 @@ expect_eq "every external action is pinned to a sha, every checkout drops the to
 expect_pass "ci.yml grants a read-only token at the top" \
     grep -Pzq '\npermissions:\n  contents: read\n' "$REPO_ROOT/.github/workflows/ci.yml"
 
+# check_split FILE -- the job that may upload to PyPI is not the job that runs
+# the repository's code (ADR-0577): only `upload` holds id-token: write,
+# it deploys to `pypi`, checks out nothing and runs no Python or uv, and it
+# uploads what `build` made.
+check_split() {
+    python3 -I - "$1" <<'PY'
+import re, sys
+
+jobs, name = {}, None
+in_jobs = False
+for line in open(sys.argv[1], encoding="utf-8").read().splitlines():
+    if re.match(r"^jobs:\s*$", line):
+        in_jobs = True
+        continue
+    if in_jobs and re.match(r"^\S", line):
+        in_jobs = False
+    if not in_jobs:
+        continue
+    m = re.match(r"^  ([\w-]+):\s*$", line)
+    if m:
+        name = m.group(1)
+        jobs[name] = []
+    elif name:
+        jobs[name].append(line)
+
+bad = []
+oidc = [j for j, body in jobs.items() if any(re.match(r"^\s+id-token:\s*write", l) for l in body)]
+if oidc != ["upload"]:
+    bad.append(f"id-token: write is held by {oidc}, not by upload alone")
+upload = "\n".join(jobs.get("upload", []))
+build = "\n".join(jobs.get("build", []))
+if not re.search(r"^\s+needs:\s*build\s*$", upload, re.M):
+    bad.append("upload does not wait for build")
+if not re.search(r"^\s+name:\s*pypi\s*$", upload, re.M):
+    bad.append("upload does not deploy to the pypi environment")
+if re.search(r"^\s+name:\s*pypi\s*$", build, re.M):
+    bad.append("build deploys to the pypi environment")
+for needle in ("actions/checkout@", "actions/cache@", "setup-uv@", "setup-python@"):
+    if needle in upload:
+        bad.append(f"upload uses {needle}")
+for word in ("python", "uv ", "pip ", "bash dist", "sh dist"):
+    for l in jobs.get("upload", []):
+        if not l.strip().startswith("#") and re.search(rf"(^|[\s;|&(]){re.escape(word)}", l.strip()):
+            bad.append(f"upload runs {word.strip()}: {l.strip()}")
+if "actions/download-artifact@" not in upload or "actions/upload-artifact@" not in build:
+    bad.append("upload does not take its files from build's artifact")
+for b in bad:
+    print(b)
+sys.exit(1 if bad else 0)
+PY
+}
+
+printf 'publish.yml: building and uploading are separate jobs\n'
+PUBLISH="$REPO_ROOT/.github/workflows/publish.yml"
+out="$(check_split "$PUBLISH")"
+expect_eq "only upload holds the OIDC permission, and it runs no repository code" "" "$out"
+sed 's/^      id-token: write$/      id-token: write\n      actions: read/; s/^    permissions:$/    permissions:\n      id-token: write/' \
+    "$PUBLISH" > "$SANDBOX/both.yml"
+expect_fail "... a build job that also holds it is refused" check_split "$SANDBOX/both.yml"
+awk '/^  upload:/{u=1} u && /^    steps:/{print; print "      - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567  # v7.0.1"; next} {print}' \
+    "$PUBLISH" > "$SANDBOX/checkout.yml"
+expect_fail "... an upload job that checks out the repository is refused" check_split "$SANDBOX/checkout.yml"
+awk '/^  upload:/{u=1} u && /^    steps:/{print; print "      - run: uv build"; next} {print}' \
+    "$PUBLISH" > "$SANDBOX/rebuild.yml"
+expect_fail "... an upload job that builds is refused" check_split "$SANDBOX/rebuild.yml"
+for check in "refs/tags/v\$version" "compare/main...\$GITHUB_SHA" "workflows/ci.yml/runs?head_sha=\$GITHUB_SHA" \
+             "\"\$digests\" != \"\$DIGESTS\"" "enable-cache: false"; do
+    expect_pass "build or upload checks: $check" grep -qF "$check" "$PUBLISH"
+done
+
 test_summary

@@ -3,8 +3,14 @@ name: publish
 # A published GitHub release uploads chestertons-fence to PyPI (ADR-0569).
 # Trusted publishing: PyPI accepts this workflow's own OIDC token for the
 # `pypi` environment, so no API token is stored in the repository or on a
-# machine. A version on PyPI can never be replaced, so the tag is checked
-# against __version__ before anything is built.
+# machine. A version on PyPI can never be replaced.
+#
+# Two jobs (ADR-0577). `build` holds a read-only token and no OIDC
+# permission: it checks that the release is the reviewed source -- the tag is
+# __version__, names this run's commit, that commit is on main and CI passed
+# on it -- then builds and checks what it built. `upload` holds the OIDC
+# permission and nothing else: it checks out nothing, runs no package code,
+# and uploads only the two files `build` made in this run, by name and digest.
 on:
   release:
     types: [published]
@@ -12,29 +18,160 @@ on:
 permissions:
   contents: read
 
+env:
+  # One byte order for every listing and digest line the two jobs compare.
+  LC_ALL: C
+
 jobs:
-  pypi:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: pypi
-      url: https://pypi.org/project/chestertons-fence/
+    # Most of it is waiting for CI on the release commit, which takes minutes.
+    timeout-minutes: 60
     permissions:
       contents: read
-      id-token: write
+      actions: read  # the CI run on the release commit
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      digests: ${{ steps.digests.outputs.digests }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7  # v10.2.0
+        with:
+          # A cache another run wrote is not this run's source.
+          enable-cache: false
       - name: The release's tag names the version reg.py declares
+        id: version
         run: |
-          want="v$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' reg.py)"
-          if [ "$GITHUB_REF_NAME" != "$want" ]; then
-            echo "::error::tag $GITHUB_REF_NAME is not __version__ ($want)"
+          version="$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' reg.py)"
+          if [ "$GITHUB_REF" != "refs/tags/v$version" ]; then
+            echo "::error::$GITHUB_REF is not the tag of __version__ (v$version)"
             exit 1
           fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: The tag is this run's commit, and that commit is on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Read back now: a tag moved since the release was published fails here.
+          tagged="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF" --jq .sha)"
+          head="$(git rev-parse HEAD)"
+          if [ "$tagged" != "$GITHUB_SHA" ] || [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::error::$GITHUB_REF is $tagged, the run is $GITHUB_SHA, the checkout is $head"
+            exit 1
+          fi
+          # behind or identical: the commit is main's head or an ancestor of it.
+          status="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)"
+          case "$status" in
+            behind|identical) ;;
+            *) echo "::error::$GITHUB_SHA is not on main (compare: $status); a release from elsewhere is the owner's decision, made in this workflow"
+               exit 1 ;;
+          esac
+      - name: CI passed on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The release is published right after the push, so CI is usually
+          # still running: wait for it, and fail on a red or a missing run.
+          query="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&branch=main&per_page=100"
+          verdict='[.workflow_runs[] | {s: .status, c: .conclusion}]
+            | if any(.c == "success") then "success"
+              elif length == 0 then "none"
+              elif any(.s != "completed") then "running"
+              else "failed" end'
+          deadline=$((SECONDS + 45 * 60))
+          while :; do
+            state="$(gh api "$query" --jq "$verdict")"
+            case "$state" in
+              success) echo "CI passed on $GITHUB_SHA"; break ;;
+              failed) echo "::error::CI failed on $GITHUB_SHA"; exit 1 ;;
+            esac
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::no finished CI run on $GITHUB_SHA ($state); rerun this workflow once CI is green"
+              exit 1
+            fi
+            sleep 30
+          done
       # The sdist first, then the wheel built from it, as an installer would.
+      # No .gitignore beside them: dist/ holds the two files and nothing else.
       - name: Build the sdist and the wheel
-        run: uv build
+        run: uv build --no-create-gitignore
+      - name: Exactly the two files, each naming the release's version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python3 -I - dist "$VERSION" <<'PY'
+          import os, sys, tarfile, zipfile
+          dist, version = sys.argv[1:]
+          base = f"chestertons_fence-{version}"
+          wheel, sdist = f"{base}-py3-none-any.whl", f"{base}.tar.gz"
+          got = sorted(os.listdir(dist))
+          if got != sorted([wheel, sdist]):
+              sys.exit(f"dist holds {got}, not {wheel} and {sdist}")
+          with zipfile.ZipFile(os.path.join(dist, wheel)) as z:
+              wheel_meta = z.read(f"{base}.dist-info/METADATA").decode()
+          with tarfile.open(os.path.join(dist, sdist)) as t:
+              sdist_meta = t.extractfile(f"{base}/PKG-INFO").read().decode()
+          for name, meta in (("wheel", wheel_meta), ("sdist", sdist_meta)):
+              head = meta.split("\n\n", 1)[0].splitlines()
+              for want in ("Name: chestertons-fence", f"Version: {version}"):
+                  if want not in head:
+                      sys.exit(f"the {name}'s metadata does not say {want!r}")
+          print(f"{wheel} and {sdist}: chestertons-fence {version}")
+          PY
+      - name: Record the digests
+        id: digests
+        run: |
+          digests="$(cd dist && sha256sum -- * | paste -sd ';')"
+          echo "digests=$digests" >> "$GITHUB_OUTPUT"
+          {
+            echo "### chestertons-fence ${GITHUB_REF_NAME#v}"
+            echo
+            echo "Source: \`$GITHUB_SHA\`"
+            echo
+            echo '```'
+            (cd dist && sha256sum -- *)
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  upload:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/chestertons-fence/${{ needs.build.outputs.version }}/
+    permissions:
+      id-token: write
+    steps:
+      # An artifact of this run only: download-artifact's run-id defaults to it.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - name: The files build made, byte for byte
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          DIGESTS: ${{ needs.build.outputs.digests }}
+        run: |
+          want="chestertons_fence-$VERSION-py3-none-any.whl chestertons_fence-$VERSION.tar.gz"
+          got="$(ls -A dist | paste -sd ' ')"
+          if [ -z "$VERSION" ] || [ "$got" != "$want" ]; then
+            echo "::error::dist holds '$got', not '$want'"
+            exit 1
+          fi
+          digests="$(cd dist && sha256sum -- * | paste -sd ';')"
+          if [ -z "$DIGESTS" ] || [ "$digests" != "$DIGESTS" ]; then
+            echo "::error::the downloaded files are not the ones build made"
+            echo "build:    $DIGESTS"
+            echo "download: $digests"
+            exit 1
+          fi
+          echo "$digests" | tr ';' '\n'
       - name: Upload to PyPI
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
