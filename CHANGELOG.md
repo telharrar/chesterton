@@ -9,6 +9,18 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.27.9] - 2026-12-15
+
+### Security
+
+- **A record directory reached through a symlink can no longer lead outside the checkout.**
+  reg already refused a `record_dirs` or `adr_dir` written as `../x` or `/x` (ADR-0519), but
+  only by its text. A repository could commit `docs/registry` as a symlink to a directory
+  elsewhere, and `reg new` and `renumber --rewrite` would then write there. Each record
+  directory is now resolved before anything reads or writes, and one that leads outside is
+  refused with the usual config error. A symlink that stays inside the repository still works.
+  Closes TODO-0584.
+
 ## [0.27.8] - 2026-12-15
 
 ### Security
@@ -1606,7 +1618,8 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.8...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.9...HEAD
+[0.27.9]: https://github.com/telharrar/chesterton/compare/v0.27.8...v0.27.9
 [0.27.8]: https://github.com/telharrar/chesterton/compare/v0.27.7...v0.27.8
 [0.27.7]: https://github.com/telharrar/chesterton/compare/v0.27.6...v0.27.7
 [0.27.6]: https://github.com/telharrar/chesterton/compare/v0.27.5...v0.27.6

@@ -8,7 +8,7 @@ reopen_when: A repository needs its records in a directory outside its own tree,
 affects:
   - reglib/store.py
 created: 2026-11-10
-updated: 2026-12-02
+updated: 2026-12-15
 ---
 
 - **Alternatives:**
@@ -20,3 +20,5 @@ updated: 2026-12-02
 - **What it costs:**
   - A shared registry checked out beside several repositories is not supported. Each repository holds its own records.
   - The check is lexical: an absolute path, or one that starts by climbing to the parent directory. A symlinked directory inside the tree that points outside it is not caught.
+
+Since 2026-12-15 the path is also resolved, so a committed symlink that leads outside is refused the same way (TODO-0584).

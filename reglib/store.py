@@ -959,6 +959,20 @@ class Store:
     def __init__(self, root: str, config: Config | None = None) -> None:
         self.root = anchors.canonical(root)
         self.config = config or Config.load(self.root)
+        # Config refuses `../x` and `/x` by their text (ADR-0347); the tree can
+        # spell the same escape with a committed symlink, `docs/registry ->
+        # /elsewhere`, and `reg new` and `renumber --rewrite` would then write
+        # there. Resolved here, where the root is known, before anything reads
+        # or writes (TODO-0584). A link that stays inside is fine.
+        for key, d in ([("record_dirs", d) for d in self.config.record_dirs]
+                       + [("adr_dir", self.config.adr_dir)]):
+            if not d:
+                continue
+            real = anchors.canonical(os.path.join(self.root, d))
+            if os.path.commonpath([real, self.root]) != self.root:
+                raise frontmatter.FrontmatterError(
+                    f"{key}: {d!r} leads outside the repository, to {real}, through a "
+                    "symbolic link; a record directory must resolve inside the checkout")
         self.records: list[Record] = []
         self.errors: list[LoadError] = []
         # Every "PREFIX-NNNN" this store SAW on a filename, whether or not the

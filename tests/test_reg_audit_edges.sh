@@ -109,6 +109,33 @@ expect_fail "...and creates nothing outside" test -e "$SANDBOX/escape"
 out="$(python3 -B "$REG_CLI" --root "$E" init --adr-dir /tmp/abs-adr 2>&1)"; rc=$?
 expect_eq "init --adr-dir /abs is refused (exit 1)" "1" "$rc"
 
+# The same escape spelled by the tree, not the config: a committed symlink
+# (TODO-0584). The text `docs/registry` passes the lexical check.
+fresh
+OUTSIDE="$(mktemp -d "$SANDBOX/outside.XXXXXX")"
+mv "$D/docs/registry" "$D/docs/registry.real"
+ln -s "$OUTSIDE" "$D/docs/registry"
+out="$(reg new --kind deferred --title 'Escapes' --affects 'src/a.py' --disposition open \
+    --reason r --reopen-when w 2>&1)"; rc=$?
+expect_eq "new into a record directory symlinked outside is refused (exit 1)" "1" "$rc"
+expect_pass "...naming the directory as outside the repository" \
+    grep -qF "record_dirs: 'docs/registry' leads outside the repository" <<<"$out"
+expect_eq "...and writes nothing there" "" "$(ls -A "$OUTSIDE")"
+out="$(reg lint 2>&1)"; rc=$?
+expect_eq "lint refuses it too, rather than reading records from outside" "1" "$rc"
+rm "$D/docs/registry"
+ln -s "$D/docs/registry.real" "$D/docs/registry"
+mk 'Inside link' --affects 'src/a.py'
+expect_pass "a symlink that stays inside the repository still works" \
+    test -n "$(ls "$D/docs/registry.real")"
+ln -s "$OUTSIDE" "$D/docs/adr-out"
+mkdir "$OUTSIDE/sub"
+awk '{ sub(/^adr_dir: docs\/adr$/, "adr_dir: docs/adr-out/sub") } 1' "$D/.reg/config" > "$D/cfg" \
+    && mv "$D/cfg" "$D/.reg/config"
+out="$(reg query --open 2>&1)"; rc=$?
+expect_eq "an adr_dir under a symlinked parent is refused" "1" "$rc"
+expect_pass "...as adr_dir" grep -qF "adr_dir: 'docs/adr-out/sub' leads outside" <<<"$out"
+
 printf 'the invoked reg, resolved before --root\n'
 fresh
 CFG="$SANDBOX/claudecfg"
