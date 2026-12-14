@@ -9,6 +9,15 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.27.6] - 2026-12-14
+
+### Changed
+
+- **TODO-0581 is closed: the PyPI side of trusted publishing passes.** The owner checked PyPI: the
+  trusted publisher names this repository, `publish.yml` and the `pypi` environment, no other
+  publisher or API token remains, and MFA and recovery are set. It reopens if the publisher, the
+  workflow file or the environment changes, or a token is added.
+
 ## [0.27.5] - 2026-12-13
 
 ### Security
@@ -1566,7 +1575,8 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.5...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.6...HEAD
+[0.27.6]: https://github.com/telharrar/chesterton/compare/v0.27.5...v0.27.6
 [0.27.5]: https://github.com/telharrar/chesterton/compare/v0.27.4...v0.27.5
 [0.27.4]: https://github.com/telharrar/chesterton/compare/v0.27.3...v0.27.4
 [0.27.3]: https://github.com/telharrar/chesterton/compare/v0.27.2...v0.27.3
