@@ -166,4 +166,55 @@ for check in "refs/tags/v\$version" "compare/main...\$GITHUB_SHA" "workflows/ci.
     expect_pass "build or upload checks: $check" grep -qF "$check" "$PUBLISH"
 done
 
+# A sha pin gets no Dependabot alert, so advisories.yml asks the advisory
+# database about each pinned release (ADR-0588). Run here against a fake `gh`
+# that answers from fixtures: what it must report, and when it must refuse to
+# call an empty answer clean.
+printf 'action-advisories.py: what an advisory against a pin looks like\n'
+ADV="$REPO_ROOT/.github/action-advisories.py"
+FAKEBIN="$SANDBOX/bin"; mkdir -p "$FAKEBIN"
+OTHER=fedcba9876543210fedcba9876543210fedcba98
+cat > "$FAKEBIN/gh" <<EOF
+#!/usr/bin/env bash
+[[ "\$1" == api ]] || exit 64
+[[ -n "\${FAKE_GH_FAIL-}" ]] && { echo 'HTTP 502' >&2; exit 1; }
+case "\$2" in
+  *'affects=pypa/gh-action-pypi-publish@1.14.2&'*)
+    if [[ -n "\${FAKE_GH_NO_CANARY-}" ]]; then echo '[]'; else echo '[{"ghsa_id": "GHSA-5xjx-3w67-w9x9"}]'; fi ;;
+  *'affects=bad/act@2.0.0&'*)
+    echo '[{"ghsa_id": "GHSA-test-test-test", "severity": "high", "summary": "Bad things",
+            "vulnerabilities": [{"package": {"name": "bad/act"}, "first_patched_version": "2.0.1"}]}]' ;;
+  advisories*) echo '[]' ;;
+  repos/moved/act/commits/v3.0.0) echo '{"sha": "$OTHER"}' ;;
+  repos/*/commits/*) echo '{"sha": "$SHA"}' ;;
+  *) echo "unexpected: \$2" >&2; exit 1 ;;
+esac
+EOF
+chmod +x "$FAKEBIN/gh"
+adv() { PATH="$FAKEBIN:$PATH" python3 -I "$ADV" "$@"; }
+fixture "      - uses: good/act@$SHA  # v1.0.0
+      - uses: ./" clean
+fixture "      - uses: good/act@$SHA  # v1.0.0
+      - uses: bad/act@$SHA  # v2.0.0" affected
+fixture "      - uses: moved/act@$SHA  # v3.0.0" moved
+out="$(adv "$SANDBOX/clean.yml")"; rc=$?
+expect_eq "a pin with no advisory passes (exit 0)" "0" "$rc"
+out="$(adv "$SANDBOX/affected.yml")"; rc=$?
+expect_eq "a pinned release an advisory names fails (exit 1)" "1" "$rc"
+expect_pass "...naming the advisory, the line and the patched release" \
+    grep -qF "::error file=$SANDBOX/affected.yml,line=5::bad/act v2.0.0 is affected by GHSA-test-test-test (high): Bad things; patched in 2.0.1" <<<"$out"
+out="$(adv "$SANDBOX/moved.yml")"; rc=$?
+expect_eq "a release comment whose tag names another sha fails (exit 1)" "1" "$rc"
+expect_pass "...saying the query would ask about the wrong release" grep -qF "wrong release" <<<"$out"
+out="$(FAKE_GH_NO_CANARY=1 adv "$SANDBOX/clean.yml")"; rc=$?
+expect_eq "a canary that comes back clean is no answer (exit 2)" "2" "$rc"
+out="$(FAKE_GH_FAIL=1 adv "$SANDBOX/clean.yml")"; rc=$?
+expect_eq "a failed query is no answer (exit 2)" "2" "$rc"
+out="$(adv "$SANDBOX/major.yml")"; rc=$?
+expect_eq "a pin it cannot read is refused, never skipped (exit 2)" "2" "$rc"
+AW="$REPO_ROOT/.github/workflows/advisories.yml"
+expect_pass "advisories.yml runs it weekly" grep -qE "^    - cron: '[0-9]+ [0-9]+ \* \* [0-6]'$" "$AW"
+expect_pass "...over every workflow and the action" \
+    grep -qF 'run: python3 -I .github/action-advisories.py .github/workflows/*.yml action.yml' "$AW"
+
 test_summary

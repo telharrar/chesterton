@@ -10,11 +10,11 @@ affects:
   - uv.lock
   - .github/workflows/*.yml
 created: 2026-12-13
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 Enabled on 2026-12-13 by the maintainer's decision (`vulnerability-alerts` 204, `automated-security-fixes` enabled, not paused). Version updates on a schedule are not configured: urgent fixes and routine refreshes stay separate, and an action's sha pin (ADR-0576) moves only with its release comment.
 
-Not covered by Dependabot: the `pip install` lines in ci.yml (pre-commit, the mcp SDK) and the `rev:` tags in .pre-commit-config.yaml, which are refreshed by hand, and the sha-pinned actions, which get no alert (TODO-0582).
+Not covered by Dependabot: the `pip install` lines in ci.yml (pre-commit, the mcp SDK) and the `rev:` tags in .pre-commit-config.yaml, which are refreshed by hand, and the sha-pinned actions, which get no alert and are checked by advisories.yml instead (ADR-0588).
 
 On an alert or a PR: tell a runtime dependency (none today) from a build, action or developer-only tool, apply the change in a release commit on main, and close the bot's PR.

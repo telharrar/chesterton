@@ -9,6 +9,19 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.27.11] - 2026-12-15
+
+### Security
+
+- **Pinned actions are now checked against GitHub's advisory database.** GitHub raises no
+  Dependabot alert for an action pinned by commit sha, so a new workflow, `advisories.yml`,
+  asks about each pinned release every Monday, whenever the pins change on `main`, and on
+  demand. Before each query it checks that the release comment's tag still names the pinned
+  sha. It fails when an advisory names a pinned release or a comment is wrong. It also fails,
+  rather than reporting clean, when a query fails or a known-affected release comes back
+  without its advisory. It does not gate releases. ADR-0588 records why this was chosen over
+  Dependabot version updates. Closes TODO-0582.
+
 ## [0.27.10] - 2026-12-15
 
 ### Tests
@@ -1632,7 +1645,8 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.10...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.11...HEAD
+[0.27.11]: https://github.com/telharrar/chesterton/compare/v0.27.10...v0.27.11
 [0.27.10]: https://github.com/telharrar/chesterton/compare/v0.27.9...v0.27.10
 [0.27.9]: https://github.com/telharrar/chesterton/compare/v0.27.8...v0.27.9
 [0.27.8]: https://github.com/telharrar/chesterton/compare/v0.27.7...v0.27.8

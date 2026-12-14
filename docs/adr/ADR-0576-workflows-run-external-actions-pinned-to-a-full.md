@@ -10,7 +10,7 @@ affects:
   - .github/workflows/*.yml
   - tests/test_reg_workflows.sh
 created: 2026-12-13
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 Each pin is the commit the workflow already resolved to on 2026-12-13, so pinning changed no tool version: checkout v7 = v7.0.1, setup-python v7 = v7.1.0, setup-uv v10.2.0, gh-action-pypi-publish release/v1 = v1.14.3. Each commit was read back through the API as a commit (not an annotated tag object) and shows as verified.
@@ -19,4 +19,4 @@ gh-action-pypi-publish runs a container image it names by the action ref, so pin
 
 A bump moves the sha and the comment together, resolved with `gh api repos/OWNER/REPO/commits/vX.Y.Z --jq .sha`. tests/test_reg_workflows.sh refuses a tag, a branch, a short sha, a sha with no release comment, and a checkout without `persist-credentials: false`.
 
-Since 2026-12-14 the repository setting `sha_pinning_required` is on, so GitHub refuses a run whose workflow names an external action by tag or branch. tests/test_reg_workflows.sh stays: the setting checks neither the release comment nor `persist-credentials`. A sha pin gets no Dependabot alert; see TODO-0582.
+Since 2026-12-14 the repository setting `sha_pinning_required` is on, so GitHub refuses a run whose workflow names an external action by tag or branch. tests/test_reg_workflows.sh stays: the setting checks neither the release comment nor `persist-credentials`. A sha pin gets no Dependabot alert; advisories.yml checks each pinned release instead (ADR-0588).
