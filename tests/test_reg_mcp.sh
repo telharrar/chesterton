@@ -83,6 +83,31 @@ if ! python3 -c 'import mcp.client.stdio' 2>/dev/null; then  # @reg 0527
 fi
 
 printf 'through the SDK client\n'
+# The tools are what an agent calls unprompted, so none may run code the
+# checkout supplies (TODO-0587): with `reg verify` enabled, a record's check
+# and a declared tool each leave a marker if anything runs them.
+CHECK_RAN="$SANDBOX_ROOT/check-ran" TOOL_RAN="$SANDBOX_ROOT/tool-ran"
+printf 'verify: enabled\n' >> "$REPO/.reg/config"
+mkdir -p "$REPO/bin"
+cat > "$REPO/bin/marktool" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >> '$TOOL_RAN'
+case "\$1" in --version) echo 'marktool 3.1.0' ;; *) echo 'Usage: marktool [--input FILE]' ;; esac
+EOF
+chmod +x "$REPO/bin/marktool"
+export PATH="$REPO/bin:$PATH"
+reg tool add marktool >/dev/null 2>&1
+reg tool capture marktool >/dev/null 2>&1
+printf '#!/usr/bin/env bash\nmarktool --inptu x\n' > "$REPO/src/run.sh"
+CHECKED="$(reg new --kind decision --title 'run.sh calls marktool' --disposition accepted --reason r \
+    --reopen-when w --affects src/run.sh --check "touch '$CHECK_RAN'" 2>&1 \
+    | sed -n 's/^\([A-Z]*-[0-9]*\) .*/\1/p')"
+expect_pass "the capture and the checked record exist" \
+    test -d "$REPO/docs/help/marktool/3.1.0" -a -n "$CHECKED"
+reg verify "$CHECKED" >/dev/null 2>&1
+expect_pass "the markers work: reg verify runs the check" test -e "$CHECK_RAN"
+expect_pass "...and capture ran the tool" test -s "$TOOL_RAN"
+rm -f "$CHECK_RAN" "$TOOL_RAN"
 cat > "$SANDBOX_ROOT/calls.json" <<EOF
 [["records_for_file", {"path": "src/app.py"}],
  ["records_for_file", {"path": "src/app.py", "start_line": 2}],
@@ -93,13 +118,17 @@ cat > "$SANDBOX_ROOT/calls.json" <<EOF
  ["show_record", {"id": "9999"}],
  ["search_records", {"text": "parsing"}],
  ["search_records", {"kind": ["fallback"], "limit": 1}],
- ["suggest_records", {}]]
+ ["suggest_records", {}],
+ ["records_for_file", {"path": "src/run.sh"}],
+ ["show_record", {"id": "$CHECKED"}],
+ ["search_records", {"text": "marktool"}],
+ ["suggest_records", {"paths": ["src/run.sh"]}]]
 EOF
 before="$(cd "$REPO" && find . -type f -newer "$SANDBOX_ROOT/calls.json" | sort)"
 # Started from another directory: a relative path in a call is the repository's.
 out="$(cd "$SANDBOX_ROOT" && python3 -B "$TEST_DIR/_mcp_client.py" "$SANDBOX_ROOT/calls.json" \
     -- python3 -B "$REG_CLI" --root "$REPO" mcp 2>"$SANDBOX_ROOT/mcp.err")"
-expect_pass "the client session completed" jq -e '.calls | length == 10' <<<"$out"
+expect_pass "the client session completed" jq -e '.calls | length == 14' <<<"$out"
 call() { jq -c ".calls[$1].value" <<<"$out"; }
 failed() { jq -e ".calls[$1].error" <<<"$out" >/dev/null; }
 
@@ -141,5 +170,10 @@ expect_pass "...and drafts the unrecorded except in beta" \
 
 after="$(cd "$REPO" && find . -type f -newer "$SANDBOX_ROOT/calls.json" | sort)"
 expect_eq "the session wrote nothing in the repository" "$before" "$after"
+expect_pass "the calls about run.sh answered" \
+    bash -c 'jq -e --arg i "$1" "[.calls[10].value.records[].id] | index(\$i)" <<<"$2" >/dev/null &&
+             jq -e ".calls[12].error | not" <<<"$2" >/dev/null' _ "$CHECKED" "$out"
+expect_fail "no tool ran the record's check, even with verify enabled" test -e "$CHECK_RAN"
+expect_fail "...nor the declared tool" test -e "$TOOL_RAN"
 
 test_summary

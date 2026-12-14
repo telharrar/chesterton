@@ -184,6 +184,36 @@ out="$(jq -cn --arg c "$REPO" '{hook_event_name: "UserPromptSubmit", session_id:
 expect_pass "a prompt naming the file details every record" detailed "$out" "$BETA"
 expect_pass "...alpha's too" detailed "$out" "$ALPHA"
 
+printf "one file's records never reach a call about another\n"
+# The hook's output lands in an agent's transcript, so a record about a file
+# the call did not name is disclosure, not just noise (TODO-0585). Absent means
+# not even NAMED: the pointer lines carry ids too.
+APP_IDS=("$FILE_REC" "$ALPHA" "$BETA" "$RUN")
+names_none() {  # names_none <output> <id>...: no id appears anywhere in it
+    local text="$1"; shift
+    local id
+    for id in "$@"; do
+        if grep -qw -- "$id" <<<"$text"; then printf 'names %s\n' "$id"; return 1; fi
+    done
+}
+out="$(hook_edit src/app.py '    a = 1')"
+expect_fail "the check sees app.py's ids in an edit of app.py, so it can fail" \
+    names_none "$out" "${APP_IDS[@]}"
+out="$(hook_edit src/tool.sh '    echo setting-up')"
+expect_pass "an edit of tool.sh gets tool.sh's record" detailed "$out" "$SETUP"
+expect_pass "...and names nothing recorded against app.py" names_none "$out" "${APP_IDS[@]}" "$NOTES"
+out="$(hook_edit src/tool.sh 'anything' Write)"
+expect_pass "a Write of tool.sh, which delivers the whole file, names nothing of app.py's" \
+    names_none "$out" "${APP_IDS[@]}" "$NOTES"
+printf 'x = 1\n' > "$REPO/src/bare.py"
+out="$(hook_edit src/bare.py 'x = 1')"
+expect_eq "an edit of a file no record governs says nothing" "" "$out"
+out="$(jq -cn --arg c "$REPO" '{hook_event_name: "UserPromptSubmit", session_id: "s1",
+        cwd: $c, prompt: "look at src/tool.sh"}' \
+    | reg hook | jq -r '.hookSpecificOutput.additionalContext // ""')"
+expect_pass "a prompt naming tool.sh gets its records" detailed "$out" "$TEARDOWN"
+expect_pass "...and names nothing recorded against app.py" names_none "$out" "${APP_IDS[@]}" "$NOTES"
+
 printf 'query stays file-level\n'
 expect_pass "reg query --file lists every record on the file" \
     bash -c "python3 -B '$REG_CLI' --root '$REPO' query --file src/app.py | grep -q '$BETA'"

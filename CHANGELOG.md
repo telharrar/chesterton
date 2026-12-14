@@ -9,6 +9,20 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.27.10] - 2026-12-15
+
+### Tests
+
+- **Three trust boundaries the code already kept are now held by tests.** Before, a change
+  that crossed one would have passed every suite:
+  - Only `reg tool probe` and `capture` run a declared tool. A tool that logs every run stays
+    unrun through lint, query, scan, suggest, doctor, `tool list`, `show` and `flags`, and the
+    hook. Closes TODO-0583.
+  - A hook call about one file names no record anchored only to another, not even by id.
+    Closes TODO-0585.
+  - The MCP server runs neither a record's check nor a declared tool, even with `verify:
+    enabled`. Closes TODO-0587.
+
 ## [0.27.9] - 2026-12-15
 
 ### Security
@@ -1618,7 +1632,8 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.9...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.10...HEAD
+[0.27.10]: https://github.com/telharrar/chesterton/compare/v0.27.9...v0.27.10
 [0.27.9]: https://github.com/telharrar/chesterton/compare/v0.27.8...v0.27.9
 [0.27.8]: https://github.com/telharrar/chesterton/compare/v0.27.7...v0.27.8
 [0.27.7]: https://github.com/telharrar/chesterton/compare/v0.27.6...v0.27.7

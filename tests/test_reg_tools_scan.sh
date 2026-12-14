@@ -708,4 +708,55 @@ expect_fail "tools: off with no manifest still refuses tool add" \
     reg_q "$NOMAN" tool add sometool
 expect_fail "... and declared nothing" test -f "$NOMAN/.reg/tools"
 
+printf '\n=== only tool probe and capture run a declared tool ===\n'
+# A checkout supplies its own .reg/tools, so running a tool it declares is
+# running code the checkout chose. Only `reg tool probe` and `reg tool capture`
+# may (tools.py _read_version, _run_help, _git_rev); every read-only pass
+# works from the capture on disk (TODO-0583). The fake tool used above logs
+# nothing, so a pass that started running it would still go green: this one
+# leaves a marker on ANY invocation.
+
+DRUN="$(new_repo)"
+fake_tool "$DRUN" marktool "marktool 3.1.0" "Usage: marktool [--input FILE]"
+use_sandbox_path "$DRUN"
+reg_q "$DRUN" tool add marktool
+reg_q "$DRUN" tool capture marktool
+expect_pass "never-run: the capture exists" test -d "$DRUN/docs/help/marktool/3.1.0"
+RAN="$SANDBOX_ROOT/marktool-ran"
+cat > "$DRUN/bin/marktool" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >> '$RAN'
+case "\$1" in --version) echo 'marktool 3.1.0' ;; *) echo 'Usage: marktool [--input FILE]' ;; esac
+EOF
+chmod +x "$DRUN/bin/marktool"
+printf '#!/usr/bin/env bash\nmarktool --inptu x\n' > "$DRUN/src/run.sh"
+reg_q "$DRUN" new --kind decision --title 'run.sh calls marktool' --affects 'src/run.sh' \
+    --disposition accepted --reason r --reopen-when w
+reg_q "$DRUN" tool probe marktool
+expect_pass "never-run: the marker works -- probe, which may run the tool, left it" test -s "$RAN"
+rm -f "$RAN"
+
+reg_q "$DRUN" lint
+reg_q "$DRUN" lint --strict
+reg_q "$DRUN" query --file src/run.sh
+reg_q "$DRUN" query --open
+reg_q "$DRUN" scan src/run.sh
+reg_q "$DRUN" scan
+reg_q "$DRUN" suggest src/run.sh
+reg_q "$DRUN" doctor
+reg_q "$DRUN" tool list
+reg_q "$DRUN" tool show marktool
+reg_q "$DRUN" tool flags src/run.sh
+printf '{"hook_event_name":"PostToolUse","tool_input":{"file_path":"src/run.sh"}}' \
+    | python3 -B "$REG_CLI" --root "$DRUN" hook >/dev/null 2>&1
+printf '{"hook_event_name":"UserPromptSubmit","cwd":"%s","prompt":"fix src/run.sh"}' "$DRUN" \
+    | python3 -B "$REG_CLI" --root "$DRUN" hook >/dev/null 2>&1
+HOOK_NOW="$(printf '{"hook_event_name":"PostToolUse","tool_input":{"file_path":"src/run.sh"}}' \
+    | REG_HOOK_NO_DEDUP=1 python3 -B "$REG_CLI" --root "$DRUN" hook 2>&1)"
+expect_pass "never-run: the hook did read the tool, from its capture" \
+    grep -q 'docs/help/marktool/3.1.0' <<<"$HOOK_NOW"
+expect_fail "never-run: lint, query, scan, suggest, doctor, the hook, tool list, show and flags ran nothing" \
+    test -e "$RAN"
+if [[ -e "$RAN" ]]; then printf '      invoked as: %s\n' "$(paste -sd '|' "$RAN")"; fi
+
 test_summary
