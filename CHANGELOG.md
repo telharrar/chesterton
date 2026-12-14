@@ -9,6 +9,25 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.27.7] - 2026-12-14
+
+### Security
+
+- **The repository now requires every external action to be pinned to a full commit sha.**
+  GitHub refuses a run that names an action by tag or branch. ADR-0576 records the setting and
+  keeps `tests/test_reg_workflows.sh`, which also checks the release comment and
+  `persist-credentials`, things the setting does not check.
+- **A sha-pinned action gets no Dependabot alert.** GitHub alerts on Actions only for refs that
+  use semantic versioning, so ADR-0579 no longer says alerts cover the pinned actions. TODO-0582
+  holds the gap until something that runs unprompted watches the pins. None of the six had an
+  advisory on 2026-12-14.
+- **Trust boundaries mapped to tests; five gaps recorded.** Section 3 of the 2026-12-13 security
+  brief, checked against the suites. Five TODOs: no test that lint, query, the hook, scan and
+  doctor never run a declared tool (TODO-0583); a record directory reached through a symlink
+  can point outside the checkout (TODO-0584); no test that the hook for one file leaves out
+  another file's records (TODO-0585); the PR report puts a file path in a code span unescaped
+  (TODO-0586); no test that the MCP server never runs a check or a tool (TODO-0587).
+
 ## [0.27.6] - 2026-12-14
 
 ### Changed
@@ -1575,7 +1594,8 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.6...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.7...HEAD
+[0.27.7]: https://github.com/telharrar/chesterton/compare/v0.27.6...v0.27.7
 [0.27.6]: https://github.com/telharrar/chesterton/compare/v0.27.5...v0.27.6
 [0.27.5]: https://github.com/telharrar/chesterton/compare/v0.27.4...v0.27.5
 [0.27.4]: https://github.com/telharrar/chesterton/compare/v0.27.3...v0.27.4
