@@ -263,6 +263,37 @@ expect_fail "...nor the new record" grep -q "^- \*\*$NEW\*\*" <<<"$over"
 expect_pass "the summary line points at the section" \
     grep -q "overrides 3 record(s) that were settled" <<<"$out"
 
+printf 'a path the pull request author chose\n'
+# A file name is the author's to pick, and it lands in a code span in the
+# comment the Action posts (TODO-0586). A backtick must not close the span,
+# and nothing in it may be read as HTML.
+R3="$SANDBOX_ROOT/hostile"
+mkdir -p "$R3/src"
+git -C "$R3" init -q -b main
+reg3() { python3 -B "$REG_CLI" --root "$R3" "$@"; }
+reg3 init >/dev/null 2>&1
+HOSTILE='src/a`b<img src=x>.py'
+printf 'def f():\n    return 1\n' > "$R3/$HOSTILE"
+H_REC="$(reg3 new --kind decision --title 'Hostile file rule' --disposition accepted --reason r \
+    --reopen-when w --affects 'src/a*.py' 2>&1 | sed -n 's/^\([A-Z]*-[0-9]*\) .*/\1/p')"
+expect_pass "the hostile fixture record was written" test -n "$H_REC"
+git -C "$R3" add -A && git -C "$R3" commit -qm base
+B3="$(git -C "$R3" rev-parse HEAD)"
+printf 'def f():\n    try:\n        return int("x")\n    except ValueError:\n        return 0\n' \
+    > "$R3/$HOSTILE"
+out="$(reg3 report --diff "$B3")"
+expect_pass "the heading fences the path with a longer run of backticks" \
+    grep -qF '### ``src/a`b<img src=x>.py`` (lines 2-5)' <<<"$out"
+expect_pass "...and the fallback line does too" \
+    grep -qF -e '- ``src/a`b<img src=x>.py:4`` in `f`' <<<"$out"
+expect_fail "no line opens the path with a single backtick" \
+    grep -qE '(^|[^`])`src/a`b' <<<"$out"
+code_of() { (cd "$REPO_ROOT" && python3 -B -I -c 'import sys; sys.path.insert(0, "."); from reglib.report import _code; print(_code(sys.argv[1]))' "$1"); }
+expect_eq "text that ends in a backtick is padded, as CommonMark strips one space" \
+    '`` x` ``' "$(code_of 'x`')"
+expect_eq "a line break cannot end the heading" '`a b`' "$(code_of $'a\nb')"
+expect_pass "the record under it is still detailed" grep -q "^- \*\*$H_REC\*\*" <<<"$out"
+
 printf 'action.yml\n'
 AY="$REPO_ROOT/action.yml"
 expect_pass "it runs the shipped script from the action's own checkout" \

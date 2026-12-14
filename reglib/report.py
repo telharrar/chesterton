@@ -15,6 +15,8 @@ into text, so what is said and what is gathered can be tested apart.
 """
 from __future__ import annotations
 
+import re
+
 #: The first line of every report: how the Action finds its own comment again.
 MARKER = "<!-- chesterton:report -->"
 
@@ -40,6 +42,23 @@ def _clip(text: str, cap: int = FIELD_CAP) -> str:
 def _cell(text: str) -> str:
     """Text safe inside one Markdown line: no pipe tables broken, no HTML."""
     return (_clip(text).replace("<", "&lt;").replace(">", "&gt;"))
+
+
+def _code(text: str) -> str:
+    """Text as one inline code span, whatever it holds (TODO-0586).
+
+    A file path is the pull-request author's to choose, and a backtick in it
+    closed a plain `...` span, letting the rest of the name be read as
+    Markdown or HTML. CommonMark ends a span only at a backtick run as long as
+    the one that opened it, so the fence is one longer than any run inside,
+    padded with a space when the text touches a backtick or a space at either
+    end (the parser strips one from each side). Inside a span `<` is literal.
+    A line break would end the heading, so it becomes a space."""
+    text = str(text).replace("\r", " ").replace("\n", " ")
+    runs = [len(m) for m in re.findall(r"`+", text)]
+    fence = "`" * (max(runs, default=0) + 1)
+    pad = " " if text[:1] in ("`", " ") or text[-1:] in ("`", " ") else ""
+    return f"{fence}{pad}{text}{pad}{fence}"
 
 
 def _spans(lines) -> str:
@@ -177,7 +196,7 @@ def render(entries, drafts, *, base: str, version: str, link=None,
     shown: set = set()
     named_only: list = []
     for e in governed:
-        head = f"### `{e.path}`"
+        head = f"### {_code(e.path)}"
         if e.deleted:
             head += " (deleted)"
         elif e.lines:
@@ -219,9 +238,9 @@ def render(entries, drafts, *, base: str, version: str, link=None,
                 "Each line degrades quietly and has no record or `@reg` marker. If it is "
                 "deliberate, record why; if not, make it fail loudly.", ""]
         for d in drafts:
-            where = f" in `{d.symbol}`" if d.symbol else ""
+            where = f" in {_code(d.symbol)}" if d.symbol else ""
             for s in d.sites:
-                out.append(f"- `{d.path}:{s.line_no}`{where}: {_cell(s.gloss)} "
+                out.append(f"- {_code(f'{d.path}:{s.line_no}')}{where}: {_cell(s.gloss)} "
                            f"(`{s.rule_id}`)")
             if d.covering:
                 out.append(f"  - {', '.join(d.covering)} already names this function; "

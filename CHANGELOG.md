@@ -9,6 +9,18 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.27.8] - 2026-12-15
+
+### Security
+
+- **The PR report can no longer be broken by a file name.** The comment the Action posts put
+  each changed file's path, and the path of each unrecorded fallback, in a plain single-backtick
+  code span. A path is the pull request author's to choose, so a backtick in it closed the span
+  and let the rest of the name be read as Markdown or HTML. Paths and symbols now go through
+  one helper that fences the span with a longer run of backticks, as CommonMark specifies.
+  `tests/test_reg_report.sh` commits `` src/a`b<img src=x>.py `` and checks both lines.
+  Closes TODO-0586.
+
 ## [0.27.7] - 2026-12-14
 
 ### Security
@@ -1594,7 +1606,8 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.7...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.8...HEAD
+[0.27.8]: https://github.com/telharrar/chesterton/compare/v0.27.7...v0.27.8
 [0.27.7]: https://github.com/telharrar/chesterton/compare/v0.27.6...v0.27.7
 [0.27.6]: https://github.com/telharrar/chesterton/compare/v0.27.5...v0.27.6
 [0.27.5]: https://github.com/telharrar/chesterton/compare/v0.27.4...v0.27.5

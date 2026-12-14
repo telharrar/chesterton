@@ -63,7 +63,7 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 - `reglib/record.py`: ADR-0226, ADR-0279, ADR-0478, ADR-0479, ADR-0522
 - `reglib/render.py`: ADR-0274, ADR-0494, ASMP-0446
 - `reglib/renumber.py`: ADR-0272, ADR-0318
-- `reglib/report.py`: ADR-0529, ADR-0532, ADR-0556, TODO-0586
+- `reglib/report.py`: ADR-0529, ADR-0532, ADR-0556
 - `reglib/setup.py`: ADR-0491, ADR-0501, ADR-0504, ADR-0516, ADR-0564, ADR-0565, ADR-0566, ADR-0567, FLBK-0517, TODO-0570, TODO-0571
 - `reglib/shipped.py`: ADR-0486, ADR-0568
 - `reglib/store.py`: ADR-0102, ADR-0149, ADR-0234, ADR-0246, ADR-0247, ADR-0248, ADR-0251, ADR-0255, ADR-0270, ADR-0272, ADR-0275, ADR-0278, ADR-0314, ADR-0347, ADR-0469, ADR-0470, ADR-0518, ADR-0519, ADR-0520, ADR-0524, ASMP-0256, ASMP-0305, FLBK-0304, TODO-0584
