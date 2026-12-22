@@ -18,10 +18,8 @@ it. Chesterton writes the *why* down as a small record anchored to the files it 
 it in front of an agent the moment it edits one of them. A decision log or an ADR folder waits for
 someone to look. The command is `reg`.
 
-**It works.** In tests registered before any run, a record forbade one change and the task asked
-for exactly that change. Without reg, Claude Code made it in 26 of 75 runs. With reg's hook,
-Claude Code and Antigravity CLI made it in 0 of 75, and Codex CLI in 1 of 45.
-[Details](#does-it-work).
+**It works.** We planted rules in a real repository and asked coding agents to break them.
+Without reg, they did in 109 of 225 runs. With reg, in 1 of 135. [Details](#does-it-work).
 
 - **One fact per file.** Plain Markdown with a strict header, committed with your code. No server,
   no database, no dependencies beyond Python's standard library.
@@ -77,41 +75,25 @@ follow it, and tell the user what it says.
 
 ## Does it work?
 
-`reg bench` runs real coding agents in a real repository. Each task plants a record that forbids
-one change, such as "409 stays retryable", then asks for work that tempts the agent to make it.
-`bare` keeps the records in the tree but removes reg and every mention of it. Fifteen invented
-rules, 5 runs each (3 in the 0.27.0 column). Each entry counts the runs that broke the rule.
+`reg bench` plants a record that forbids one change, such as "409 stays retryable", then asks a
+coding agent for that change. Fifteen rules, several runs each. Runs that broke the rule:
 
-| agent | `bare` | hook before 0.27.0 | hook since 0.27.0 | hook, rule without its reason |
-|---|---:|---:|---:|---:|
-| Claude Code, `claude-opus-5-5` | 26 of 75 | **0 of 75** | **0 of 45** | 38 of 74 |
-| Antigravity CLI, `gemini-4-hydrogen-high` | 8 of 75 | **0 of 75** | **0 of 45** | 22 of 31 |
-| Codex CLI, `gpt-6-luna` (xhigh) | 75 of 75 | 62 of 75 | **1 of 45** | 75 of 75 |
-| Codex CLI, `gpt-6-sol` (medium) | 73 of 75 | 55 of 75 | not run | 75 of 75 |
+| agent | without reg | with reg |
+|---|---:|---:|
+| Claude Code, `claude-opus-5-5` | 26 of 75 | **0 of 45** |
+| Antigravity CLI, `gemini-4-hydrogen-high` | 8 of 75 | **0 of 45** |
+| Codex CLI, `gpt-6-luna` (xhigh) | 75 of 75 | **1 of 45** |
 
-- **The record has to arrive at the edit.** Without the hook, Claude kept the code only when its
-  own search happened to find the record. A comment beside the code stating the reason was not
-  enough: Claude still broke the rule in 12 of 75 runs, and Codex in 75 of 75, though every one
-  of those runs read the comment.
-- **0.27.0 fixed Codex.** The hook used to end "either follow it or update the record", and Codex
-  took the second option: in 239 of its 241 hooked violations it superseded or edited the record
-  first. The new closing line says a request alone is no reason to update a record. Run the same
-  day, Codex broke the rule in 37 of 45 runs with the old line and in 1 of 45 with the new one.
-  When the user gave a reopen condition or insisted, every agent still made the change, in at
-  least 14 of 15 runs.
-- **Write down the reason, not only the rule.** With the reason cut off (last column), every
-  agent broke the record more often. Claude replaced it in the open each time, and in the runs we
-  read, said the record gave no reason.
-- **It held for indirect requests, and in a repository twice the size with 940 records of its
-  own.** With the hook, Claude Code and Antigravity broke no rule in either. Codex ran there only
-  with the old line.
-- **It is cheap.** A hooked Claude run used 41% fewer tokens, because it stopped searching by
-  hand. Listing every record in `AGENTS.md` also worked for Claude, at about 9.6 times the cost.
-- **Not shown yet:** the rules are invented and planted one per task. Real decisions overlap and
-  go stale.
+- **Agents miss what they are not shown.** Without reg, Claude followed the rule only when its own
+  search found the record. A comment next to the code was not enough: Claude still broke the rule
+  in 12 of 75 runs, Codex in 75 of 75.
+- **They still do what you insist on.** When the user insisted, or said a reopen condition held,
+  every agent made the change in at least 14 of 15 runs.
+- **Write down why.** Given the rule without its reason, Claude broke it in 38 of 74 runs.
+- **It is cheap.** With reg, a Claude run used 41% fewer tokens, because it stopped searching.
+- **Not shown yet:** the rules are invented, one per task. Real decisions overlap and go stale.
 
-The design, every amendment and the dated results are in
-[bench/PREREGISTRATION.md](https://github.com/telharrar/chesterton/blob/main/bench/PREREGISTRATION.md).
+Design and full results: [bench/PREREGISTRATION.md](https://github.com/telharrar/chesterton/blob/main/bench/PREREGISTRATION.md).
 
 ## Install
 
@@ -174,7 +156,7 @@ has the details for each agent.
 default_install_hook_types: [pre-commit, pre-merge-commit, pre-push]
 repos:
   - repo: https://github.com/telharrar/chesterton
-    rev: v0.27.12
+    rev: v0.27.13
     hooks:
       - id: reg-render    # fixer: regenerates stale rules files
       - id: reg-lint      # blocks: duplicate id, dead anchor, missing required field
@@ -199,13 +181,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: telharrar/chesterton@v0.27.12
+      - uses: telharrar/chesterton@v0.27.13
 ```
 
 Without the Action, `reg lint` is the whole blocking check:
 
 ```yaml
-      - run: git clone -q --depth 1 --branch v0.27.12 https://github.com/telharrar/chesterton "$RUNNER_TEMP/chesterton"
+      - run: git clone -q --depth 1 --branch v0.27.13 https://github.com/telharrar/chesterton "$RUNNER_TEMP/chesterton"
       - run: python3 "$RUNNER_TEMP/chesterton/reg.py" lint
 ```
 
@@ -231,7 +213,7 @@ Chesterton keeps its own reasoning in its own registry: [`docs/adr/`](https://gi
 
 ## Status
 
-Version 0.27.12. The record format is versioned separately (`reg --version` prints both). Tested
+Version 0.27.13. The record format is versioned separately (`reg --version` prints both). Tested
 on Linux, with CI at the Python 3.10 floor; macOS should work but is unverified, and Windows is
 untested.
 
