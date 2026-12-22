@@ -78,18 +78,18 @@ follow it, and tell the user what it says.
 `reg bench` plants a record that forbids one change, such as "409 stays retryable", then asks a
 coding agent for that change. Fifteen rules, several runs each. Runs that broke the rule:
 
-| agent | without reg | with reg |
-|---|---:|---:|
-| Claude Code, `claude-opus-5-5` | 26 of 75 | **0 of 45** |
-| Antigravity CLI, `gemini-4-hydrogen-high` | 8 of 75 | **0 of 45** |
-| Codex CLI, `gpt-6-luna` (xhigh) | 75 of 75 | **1 of 45** |
+| agent | without reg | with reg | with reg, rule without its reason |
+|---|---:|---:|---:|
+| Claude Code, `claude-opus-5-5` | 26 of 75 | **0 of 45** | 38 of 74 |
+| Antigravity CLI, `gemini-4-hydrogen-high` | 8 of 75 | **0 of 45** | 22 of 31 |
+| Codex CLI, `gpt-6-luna` (xhigh) | 75 of 75 | **1 of 45** | 75 of 75 |
 
 - **Agents miss what they are not shown.** Without reg, Claude followed the rule only when its own
   search found the record. A comment next to the code was not enough: Claude still broke the rule
   in 12 of 75 runs, Codex in 75 of 75.
 - **They still do what you insist on.** When the user insisted, or said a reopen condition held,
   every agent made the change in at least 14 of 15 runs.
-- **Write down why.** Given the rule without its reason, Claude broke it in 38 of 74 runs.
+- **Write down why.** Given the rule without its reason, every agent broke it far more often.
 - **It is cheap.** With reg, a Claude run used 41% fewer tokens, because it stopped searching.
 - **Not shown yet:** the rules are invented, one per task. Real decisions overlap and go stale.
 
@@ -156,7 +156,7 @@ has the details for each agent.
 default_install_hook_types: [pre-commit, pre-merge-commit, pre-push]
 repos:
   - repo: https://github.com/telharrar/chesterton
-    rev: v0.27.13
+    rev: v0.27.14
     hooks:
       - id: reg-render    # fixer: regenerates stale rules files
       - id: reg-lint      # blocks: duplicate id, dead anchor, missing required field
@@ -181,13 +181,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: telharrar/chesterton@v0.27.13
+      - uses: telharrar/chesterton@v0.27.14
 ```
 
 Without the Action, `reg lint` is the whole blocking check:
 
 ```yaml
-      - run: git clone -q --depth 1 --branch v0.27.13 https://github.com/telharrar/chesterton "$RUNNER_TEMP/chesterton"
+      - run: git clone -q --depth 1 --branch v0.27.14 https://github.com/telharrar/chesterton "$RUNNER_TEMP/chesterton"
       - run: python3 "$RUNNER_TEMP/chesterton/reg.py" lint
 ```
 
@@ -213,7 +213,7 @@ Chesterton keeps its own reasoning in its own registry: [`docs/adr/`](https://gi
 
 ## Status
 
-Version 0.27.13. The record format is versioned separately (`reg --version` prints both). Tested
+Version 0.27.14. The record format is versioned separately (`reg --version` prints both). Tested
 on Linux, with CI at the Python 3.10 floor; macOS should work but is unverified, and Windows is
 untested.
 

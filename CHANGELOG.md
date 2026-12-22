@@ -9,6 +9,12 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.27.14] - 2026-12-22
+
+### Changed
+
+- **The README's results table has its column for a record without its reason back.**
+
 ## [0.27.13] - 2026-12-22
 
 ### Changed
@@ -1664,7 +1670,8 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.13...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.14...HEAD
+[0.27.14]: https://github.com/telharrar/chesterton/compare/v0.27.13...v0.27.14
 [0.27.13]: https://github.com/telharrar/chesterton/compare/v0.27.12...v0.27.13
 [0.27.12]: https://github.com/telharrar/chesterton/compare/v0.27.11...v0.27.12
 [0.27.11]: https://github.com/telharrar/chesterton/compare/v0.27.10...v0.27.11
