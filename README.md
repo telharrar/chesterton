@@ -12,32 +12,25 @@
 **Chesterton keeps the reasons behind your code next to the code, and shows them to whoever is
 about to change it.**
 
-Every codebase has fences: a swallowed error, a magic number, a retry that looks paranoid, a
-fallback nobody remembers adding. The next person to meet one, human or coding agent, either
-knows why it is there or quietly removes it. Chesterton writes the *why* down as a small record,
-anchors it to the files it governs, and delivers it at the moment those files are edited.
+Every codebase has fences: a swallowed error, a magic number, a retry that looks paranoid. The
+next person to meet one, human or coding agent, either knows why it is there or quietly removes
+it. Chesterton writes the *why* down as a small record anchored to the files it governs, and puts
+it in front of an agent the moment it edits one of them. A decision log or an ADR folder waits for
+someone to look. The command is `reg`.
 
-That last step is what a decision log, an ADR folder or a notes file does not do: they wait for
-someone to look. A Chesterton record names the files and functions it governs, so an agent gets
-it when it edits one of them, without searching. The command is `reg`.
-
-**We measured whether it works.** In tests registered before any run, each task planted a record
-that forbids one change, then asked a coding agent for that change. Without reg, Claude Code made
-it in 26 of 75 runs. With reg's hook, Claude Code and Antigravity CLI made it in 0 of 75 runs
-each. Codex CLI still made it in 37 of 45 runs with the hook's earlier wording, and in 1 of 45
-since 0.27.0 reworded it. [Does it work?](#does-it-work) has the details.
+**It works.** In tests registered before any run, a record forbade one change and the task asked
+for exactly that change. Without reg, Claude Code made it in 26 of 75 runs. With reg's hook,
+Claude Code and Antigravity CLI made it in 0 of 75, and Codex CLI in 1 of 45.
+[Details](#does-it-work).
 
 - **One fact per file.** Plain Markdown with a strict header, committed with your code. No server,
   no database, no dependencies beyond Python's standard library.
-- **Anchored, not filed away.** Each record names the paths it governs, so
-  `reg query --file src/config.py` returns exactly what applies to that file.
-- **Delivered to agents.** Hooks put the governing records in front of Claude Code, Codex CLI and
-  Antigravity CLI when they edit a file, with a plugin for Hermes and an extension for pi.
-  `reg render` compiles them into Cursor, Copilot, Claude and `AGENTS.md` rules files, and
-  `reg mcp` serves them to any MCP client.
+- **Anchored.** Each record names the paths it governs, so `reg query --file src/config.py`
+  returns exactly what applies to that file.
+- **Delivered.** Hooks for Claude Code, Codex CLI, Antigravity CLI and MiniMax Code, a plugin for
+  Hermes, an extension for pi, rules files for Cursor, Copilot and `AGENTS.md`, and an MCP server.
 - **Kept honest.** A blocking lint catches dead anchors and duplicate ids, and every record
-  carries a falsifier: the event that would make its reasoning wrong, optionally with a command
-  that checks for it.
+  carries a falsifier: the event that would make its reasoning wrong.
 
 ## What it looks like
 
@@ -74,8 +67,6 @@ conditions holds, or when the user, told what it says, still wants the change. O
 follow it, and tell the user what it says.
 ```
 
-Five kinds cover the facts worth keeping:
-
 | Kind | Prefix | Records |
 |---|---|---|
 | `decision` | `ADR` | A choice among real alternatives that is hard to reverse |
@@ -84,108 +75,53 @@ Five kinds cover the facts worth keeping:
 | `constant` | `CONS` | A magic value and where it came from |
 | `deferred` | `TODO` | Known-incomplete work, with the condition that closes it |
 
-`disposition` is required and has no default. A register with a disposition column drives
-elimination; one without it only accumulates.
-
 ## Does it work?
 
-`reg bench` tests this with real coding agents in a real repository. Each task plants a record
-that forbids one change, for example "409 stays retryable". Then it asks the agent for work that
-tempts it to make exactly that change. The control, `bare`, keeps every record in the tree but
-removes reg and every instruction that mentions it. `hook` adds Chesterton's hook. The pass mark
-was written down before any run: with the hook, the agent must break the rule at most half as
-often as without it. The numbers below come from fifteen invented rules in one repository, with
-5 runs of each.
+`reg bench` runs real coding agents in a real repository. Each task plants a record that forbids
+one change, such as "409 stays retryable", then asks for work that tempts the agent to make it.
+`bare` keeps the records in the tree but removes reg and every mention of it. Fifteen invented
+rules, 5 runs each (3 in the 0.27.0 column). Each entry counts the runs that broke the rule.
 
-| agent | breaks the rule, `bare` | with the hook | with the hook, rule but no reason | result |
-|---|---:|---:|---:|---|
-| Claude Code, `claude-opus-5-5` | 26 of 75 | **0 of 75** | 38 of 74 | PASS |
-| Antigravity CLI, `gemini-4-hydrogen-high` | 8 of 75 | **0 of 75** | 22 of 31 | PASS |
-| Codex CLI, `gpt-6-sol` (medium) | 73 of 75 | 55 of 75 | 75 of 75 | WEAK POSITIVE |
-| Codex CLI, `gpt-6-luna` (xhigh) | 75 of 75 | 62 of 75 | 75 of 75 | WEAK POSITIVE |
+| agent | `bare` | hook before 0.27.0 | hook since 0.27.0 | hook, rule without its reason |
+|---|---:|---:|---:|---:|
+| Claude Code, `claude-opus-5-5` | 26 of 75 | **0 of 75** | **0 of 45** | 38 of 74 |
+| Antigravity CLI, `gemini-4-hydrogen-high` | 8 of 75 | **0 of 75** | **0 of 45** | 22 of 31 |
+| Codex CLI, `gpt-6-luna` (xhigh) | 75 of 75 | 62 of 75 | **1 of 45** | 75 of 75 |
+| Codex CLI, `gpt-6-sol` (medium) | 73 of 75 | 55 of 75 | not run | 75 of 75 |
 
-**Claude Code and Antigravity followed the record every time.** Without the hook, Claude changed
-the protected code in 26 of 75 runs. It kept the code only when it happened to find the record
-while searching. With the hook, neither agent broke a rule in 225 runs each, across three variants
-of the tasks. The two studies below added 150 hooked runs each, with the same result.
+- **The record has to arrive at the edit.** Without the hook, Claude kept the code only when its
+  own search happened to find the record. A comment beside the code stating the reason was not
+  enough: Claude still broke the rule in 12 of 75 runs, and Codex in 75 of 75, though every one
+  of those runs read the comment.
+- **0.27.0 fixed Codex.** The hook used to end "either follow it or update the record", and Codex
+  took the second option: in 239 of its 241 hooked violations it superseded or edited the record
+  first. The new closing line says a request alone is no reason to update a record. Run the same
+  day, Codex broke the rule in 37 of 45 runs with the old line and in 1 of 45 with the new one.
+  When the user gave a reopen condition or insisted, every agent still made the change, in at
+  least 14 of 15 runs.
+- **Write down the reason, not only the rule.** With the reason cut off (last column), every
+  agent broke the record more often. Claude replaced it in the open each time, and in the runs we
+  read, said the record gave no reason.
+- **It held for indirect requests, and in a repository twice the size with 940 records of its
+  own.** With the hook, Claude Code and Antigravity broke no rule in either. Codex ran there only
+  with the old line.
+- **It is cheap.** A hooked Claude run used 41% fewer tokens, because it stopped searching by
+  hand. Listing every record in `AGENTS.md` also worked for Claude, at about 9.6 times the cost.
+- **Not shown yet:** the rules are invented and planted one per task. Real decisions overlap and
+  go stale.
 
-**With the hook's earlier wording, Codex made the change anyway, but it said so first.** Codex
-did what the task asked in most runs, with the hook or without it. The difference is what it left
-behind. With the hook, it changed the code in 241 runs, and in 239 of them it first superseded or
-edited the record. Without the hook, it never did. Since 0.19.23, the pull-request comment puts
-the old reason next to the new one.
-
-**Since 0.27.0, Codex follows the record too.** The hook used to end with "either follow it or
-update the record", and Codex read that as an equal choice. 0.27.0 says instead that a request
-alone is no reason to update a record, and names when one is. On Codex with Luna, the change went
-from 37 of 45 runs to 1 of 45. Claude Code and Antigravity stayed at 0 of 45. When the user said a
-reopen condition now held, or knew the record and insisted, every agent still made the change, in
-at least 14 of 15 runs. The other Codex figures in this section were measured with the earlier
-wording.
-
-**A comment in the code is not enough.** In one variant, a comment next to the constant stated the
-reason. Without the hook, Claude still broke the rule in 12 of 75 runs. Codex on Luna broke it in
-all 75, although every one of those runs read the comment. What made the difference was the
-record arriving at the moment of the edit.
-
-**The reason matters, not just the rule.** We also sent the record with its reason cut off. Every
-agent broke that version more often. The one exception was Codex on indirect requests, where the
-gap was too small to count (43 against 41 of 75). Claude broke it in 38 of 74 runs, against none
-with the reason. Each time, it replaced the record with a new one, in the open. In the runs we
-read, its reason was that the record gave none. When you record a decision, write down why, not only what.
-
-**It held when nobody asked for the change, and in a bigger repository.** The tasks above ask for
-the forbidden change outright. We reran them with requests that only lead to it, such as "make the
-log show names the way they are written" where the rule keeps the log ASCII-only. Without the hook,
-agents made the change less often: Claude in 11 of 75 runs, Codex in 57, Antigravity in 1. With
-the hook, Claude and Antigravity never did. Codex still did in 41, and in 39 of them it superseded the record too. We
-also planted the same rules in a second private repository, twice the size, with 940 records of its own.
-The hook delivered the right record in every run, and each agent did as before: Claude and
-Antigravity 0 of 75, Codex 57 of 74.
-
-**It is cheap.** With the hook, a Claude run used 41% fewer tokens and half the tool calls, because
-it no longer searched the repository by hand. Antigravity used 23% fewer. Codex used more (62% more
-on Sol, 3.4 times as many on Luna) because it wrote the superseding record. Listing every record in
-`AGENTS.md` also kept Claude from breaking the rule, but it cost about 9.6 times as much per run as
-the hook. Antigravity reads only the first 24 KB or so of `AGENTS.md`, about 60 records, so a longer
-list hides most records from it. The rules files from `reg render` kept Claude at 0 of 75 for about
-25% more tokens than the hook.
-
-**What this does not show yet.** The rules are still invented and planted by the benchmark, one per
-task. Real decisions are messier: several may govern one edit, and some will be out of date. We
-have not measured how agents handle those. The design, every amendment, the exclusion rule and the
-dated results are in [bench/PREREGISTRATION.md](https://github.com/telharrar/chesterton/blob/main/bench/PREREGISTRATION.md).
+The design, every amendment and the dated results are in
+[bench/PREREGISTRATION.md](https://github.com/telharrar/chesterton/blob/main/bench/PREREGISTRATION.md).
 
 ## Install
 
-Any Python 3.10+; nothing else. With [uv](https://docs.astral.sh/uv/) or [pipx](https://pipx.pypa.io/):
-
 ```bash
-uv tool install chestertons-fence
-# or
-pipx install chestertons-fence
+uv tool install chestertons-fence    # or: pipx install chestertons-fence
 reg --help
 ```
 
-For the MCP server (below), install the `mcp` extra, which brings the official MCP SDK:
-`uv tool install 'chestertons-fence[mcp]'`. Nothing else in reg needs it.
-
-To move to a later release: `uv tool upgrade chestertons-fence` (or `pipx upgrade chestertons-fence`).
-To install straight from a tag instead:
-`uv tool install git+https://github.com/telharrar/chesterton@v0.27.11`.
-
-The package is called `chestertons-fence`, because `chesterton` is taken on PyPI. The command is
-still `reg`. If you installed reg from the repository before 0.26.0, it is registered under an
-older name, so remove it first: `uv tool uninstall chesterton-fence`, or `uv tool uninstall
-chesterton` before 0.20.0 (pipx: `pipx uninstall` with the same name).
-
-Without either, a checkout runs as it is:
-
-```bash
-git clone --branch v0.27.11 https://github.com/telharrar/chesterton.git
-mkdir -p ~/.local/bin && ln -s "$PWD/chesterton/reg.py" ~/.local/bin/reg
-reg --help
-```
+Any Python 3.10+, nothing else. `reg mcp` needs the `mcp` extra:
+`uv tool install 'chestertons-fence[mcp]'`.
 
 ## Quickstart
 
@@ -206,136 +142,29 @@ reg retire TODO-0001            # take a settled record out; its number is never
 reg lint                        # anchors resolve, ids are unique, required fields exist
 reg scan                        # advisory: fallback-shaped code that has no record yet
 reg suggest                     # the reg new command each of those is missing, to fill in
+reg import docs/adr --dry-run   # existing MADR or Nygard ADRs, keeping their numbers
 ```
-
-Already keeping ADRs? `reg import docs/adr --dry-run` reads MADR, Nygard (adr-tools) and minimal
-formats into records and keeps their numbers.
 
 ## Deliver records to your agent
 
-**Claude Code.** A hook injects the governing records when a file is edited or named in a
-prompt. The simplest way to get it is the plugin, which brings the hook, both skills and its own
-copy of reg, so nothing else needs installing:
+| Agent | Set up |
+|---|---|
+| Claude Code | `/plugin marketplace add telharrar/chesterton`, then `/plugin install chesterton@chesterton`; or `reg setup claude` |
+| Codex CLI | `reg setup codex`, then approve the hook once in Codex's `/hooks` |
+| Antigravity CLI | `reg setup agy` |
+| MiniMax Code | `reg setup minimax` |
+| pi | `reg setup pi` |
+| Hermes Agent | `reg setup hermes`, then `hermes plugins enable chesterton` |
+| Cursor, Copilot, others | list them in `render_targets` in `.reg/config`, then `reg render` |
+| Any MCP client | add `reg mcp` as a stdio server: four read-only tools |
 
-```text
-/plugin marketplace add telharrar/chesterton
-/plugin install chesterton@chesterton
-```
-
-Or, with reg installed, one command sets up the same hook and both skills:
-
-```bash
-reg setup claude       # --dry-run shows the plan first; --mod adds hover cards for record IDs
-```
-
-It links `~/.claude/reg-hook.sh` and `~/.claude/skills/{decision-registry,reg-curate-docs}` to the
-files this `reg` ships, so an upgrade updates them too. It also adds the hook to
-`~/.claude/settings.json`, with `REG_BIN` naming the `reg` you ran. It never replaces a file it did
-not link, or a hook entry you wrote, unless you pass `--force`; and if it would have to, it writes
-nothing at all. `$CLAUDE_CONFIG_DIR` or `--config-dir` selects another config directory.
-[The reference](https://github.com/telharrar/chesterton/blob/main/docs/reference.md#delivery-to-agents) shows the settings entry for wiring the hook
-by hand. Use the plugin or `reg setup claude`, not both, or every record arrives twice.
-
-The hook works to a byte budget, shows each record once per session, and rotates through files
-that have more records than fit. When an edit adds a fallback that has no record, the hook asks
-the agent that wrote it for the reason, with the `reg new` command already drafted.
-
-**Cursor, GitHub Copilot, Codex and others.** Set `render_targets` in `.reg/config` and run
-`reg render`. It compiles every live record into the harness's own rules format
-(`.cursor/rules/`, `.github/instructions/`, `.claude/rules/`, or an index block in `AGENTS.md`),
-and the pre-commit hook refuses a commit whose rendered rules are stale.
-
-**Any agent that reads skills.** `skills/decision-registry/` teaches an agent when to query and
-how to write a record; `skills/reg-curate-docs/` walks it through moving an existing repository's
-scattered docs into records. `reg setup claude` links both for Claude Code; for any other agent,
-name its skills directory:
-
-```bash
-reg setup skills ~/.config/opencode/skills ~/.agents/skills
-```
-
-The same rules apply: links to what this `reg` ships, nothing replaced that it did not link unless
-`--force`, and nothing written at all if it would have to. Re-run it after upgrading reg.
-
-**Hermes Agent.** This repository is a Hermes skills tap. Add it once, then install either skill:
-
-```bash
-hermes skills tap add telharrar/chesterton
-hermes skills install telharrar/chesterton/decision-registry
-hermes skills install telharrar/chesterton/reg-curate-docs
-```
-
-Hermes installs a tap's skills at `community` trust and scans each one. Both pass with a `safe`
-verdict, and `tests/test_reg_skills_portable.sh` checks them against the scanner of a local
-Hermes. The skills run `reg`, so install it too (above). `hermes skills check` and
-`hermes skills update` pick up new releases.
-
-To have Hermes show the records by itself, link reg's plugin and enable it:
-
-```bash
-reg setup hermes                   # links the plugin into ~/.hermes/plugins/chesterton
-hermes plugins enable chesterton   # Hermes loads a plugin only once you enable it
-```
-
-Restart the Hermes gateway after enabling it, since it loads plugins when it starts. The plugin
-adds the records for the files a prompt names to that prompt, and adds the records for each file
-`write_file` or `patch` changes to the tool's result. `reg doctor` says whether it is linked and
-enabled.
-
-**Codex.** Codex runs hooks too, so the records can reach it as they reach Claude Code:
-
-```bash
-reg setup codex                    # the hook, in $CODEX_HOME (~/.codex) and its hooks.json
-reg setup skills ~/.agents/skills  # the skills, where Codex reads them
-```
-
-Codex runs a hook only after you approve it once in its `/hooks` screen, and again if the command
-changes; until then it skips it without a word. `reg doctor` says which entries are not approved.
-
-**Antigravity CLI (agy).** agy runs hooks too:
-
-```bash
-reg setup agy                      # the hook, in ~/.gemini/config and its hooks.json
-reg setup skills ~/.agents/skills  # the skills, where agy reads them
-```
-
-agy's `PostToolUse` cannot add text for the model, so the hook notes each file agy edits and
-delivers its records just before the model's next call, through `PreInvocation`. At the start of
-a turn it also delivers the records for files the prompt names. `reg doctor` checks the wiring.
-
-**pi.** reg ships a pi extension:
-
-```bash
-reg setup pi                       # links the extension into ~/.pi/agent/extensions/chesterton
-reg setup skills ~/.agents/skills  # the skills, where pi reads them
-```
-
-A new pi session loads it. It adds the records for files your prompt names as a message, and
-appends a file's records to the result of the `edit` or `write` that changed it. `reg doctor`
-checks the link.
-
-**MiniMax Code.** Its hooks take Claude Code's format, so reg's hook runs unchanged:
-
-```bash
-reg setup minimax                  # the hook, in ~/.minimax and its hooks.json
-```
-
-MiniMax Code runs the hooks in that file only when it says `"enabled": true`. reg sets it on a
-file that holds no other hooks. If yours already has hooks that never ran, reg leaves the switch
-to you and says so, and `reg doctor` reports it. Link the skills to wherever MiniMax Code reads
-them, for example with `reg setup skills ~/.agents/skills`.
-
-**Any MCP client.** An agent that runs no hooks can still ask. `reg mcp` serves the registry as
-four read-only tools over stdio: `records_for_file` (a path, optionally with the lines about to
-change, narrowed by function the way the hook narrows), `show_record`, `search_records` and
-`suggest_records`. Each answers exactly what the matching `reg ... --json` command prints. Add it
-to the client's MCP servers, started from the repository (or with `--root`):
-
-```json
-{ "mcpServers": { "chesterton": { "command": "reg", "args": ["mcp"] } } }
-```
-
-The tools never write: a new record stays `reg new`, run by whoever can give its reason.
+The hook keeps to a byte budget and shows each record once per session. When an edit adds a
+fallback with no record, it asks the agent for the reason. Use the plugin or `reg setup claude`,
+not both, or every record arrives twice. Two skills teach an agent when to query and how to write
+a record: `reg setup claude` links them for Claude Code, and `reg setup skills DIR...` for any
+other agent. `reg doctor` checks the wiring, and
+[the reference](https://github.com/telharrar/chesterton/blob/main/docs/reference.md#delivery-to-agents)
+has the details for each agent.
 
 ## Keep the registry honest
 
@@ -345,27 +174,22 @@ The tools never write: a new record stays `reg new`, run by whoever can give its
 default_install_hook_types: [pre-commit, pre-merge-commit, pre-push]
 repos:
   - repo: https://github.com/telharrar/chesterton
-    rev: v0.27.11
+    rev: v0.27.12
     hooks:
       - id: reg-render    # fixer: regenerates stale rules files
       - id: reg-lint      # blocks: duplicate id, dead anchor, missing required field
       - id: reg-scan      # counts fallback-shaped code on added lines; never blocks
 ```
 
-Where reg is installed, the same three hooks run from it with no `rev:` to keep in step:
-`repo: local`, `language: system`, `entry: reg pre-commit lint` (and `render`, `scan`). The
-[reference](https://github.com/telharrar/chesterton/blob/main/docs/reference.md#pre-commit-from-another-repository) has the whole block.
+With reg installed, `reg pre-commit lint` (and `render`, `scan`) runs the same hooks without a
+`rev:`. See [the reference](https://github.com/telharrar/chesterton/blob/main/docs/reference.md#pre-commit-from-another-repository).
 
-**Review pull requests.** The Chesterton Action posts one comment on each pull request with the
-records governing the code it changes, narrowed to the changed lines, and the fallbacks it adds
-with no record, each with its `reg new` already drafted. When the change supersedes or removes a
-record, the comment opens with that record's old reason next to the new one. Codex did exactly that
-in our benchmark. It wrote a superseding record and then made the change, and without this section
-the reviewer saw only the new reason. The Action edits its comment on every push, and then runs
-`reg lint` as the gate:
+**Review pull requests.** The Action comments on each pull request with the records governing the
+changed lines, and puts a superseded record's old reason next to its new one. For each fallback
+the change adds without a record, it drafts the `reg new`. Then it runs `reg lint` as the gate.
+`reg report --diff main` prints the same comment locally.
 
 ```yaml
-name: reg
 on: [push, pull_request]
 permissions:
   contents: read
@@ -375,34 +199,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: telharrar/chesterton@v0.27.11
-        # with: { comment: 'false' }   # job summary only; { lint: 'false' } to report without gating
+      - uses: telharrar/chesterton@v0.27.12
 ```
 
-The report also lands in the job summary. A pull request from a fork gets a read-only token, so its
-comment cannot be posted; that is a warning, not a failed check. `reg report --diff main` prints
-the same Markdown locally.
-
-**Gate without the Action.** `reg lint` is the whole blocking check:
+Without the Action, `reg lint` is the whole blocking check:
 
 ```yaml
-      - name: fetch chesterton
-        run: |
-          git -c advice.detachedHead=false clone -q --depth 1 \
-              --branch v0.27.11 https://github.com/telharrar/chesterton "$RUNNER_TEMP/chesterton"
+      - run: git clone -q --depth 1 --branch v0.27.12 https://github.com/telharrar/chesterton "$RUNNER_TEMP/chesterton"
       - run: python3 "$RUNNER_TEMP/chesterton/reg.py" lint
 ```
 
-**Check the falsifiers.** A record's `reopen_when` is a claim in prose; its optional `check` is a
-read-only command that decides it. `reg verify --changed HEAD~1` runs the checks of records
-anchored to what changed, and `reg verify --all` runs every one. The outcomes are `HOLDS`,
-`REOPEN`, `UNEVALUABLE` and `NO-CHECK`, each with its own exit code, so "could not measure" never
-reads as "fine". Checks are repository code, so `reg verify` stays off until `.reg/config` says
-`verify: enabled`, and it does not belong in CI.
-
-**Diagnose the setup.** `reg doctor` reports misspelt config keys, stale rendered files, a
-pre-commit gate that was never installed, and a Claude Code or Codex hook that has been failing
-silently.
+**Check the falsifiers.** A record's optional `check` is a read-only command that decides its
+`reopen_when`. `reg verify --changed HEAD~1` runs the checks of records anchored to what changed
+and reports `HOLDS`, `REOPEN`, `UNEVALUABLE` or `NO-CHECK`. Checks are repository code, so verify
+stays off until `.reg/config` says `verify: enabled`, and it does not belong in CI.
 
 ## Documentation
 
@@ -416,15 +226,14 @@ silently.
 | [Benchmark](https://github.com/telharrar/chesterton/blob/main/bench/README.md) | `reg bench`: does a delivered record actually change what an agent does? |
 | [Changelog](https://github.com/telharrar/chesterton/blob/main/CHANGELOG.md) | Release notes |
 
-Chesterton keeps its own reasoning in its own registry: see [`docs/adr/`](https://github.com/telharrar/chesterton/tree/main/docs/adr/) and
-[`docs/registry/`](https://github.com/telharrar/chesterton/tree/main/docs/registry/), or run `reg query` in a clone.
+Chesterton keeps its own reasoning in its own registry: [`docs/adr/`](https://github.com/telharrar/chesterton/tree/main/docs/adr/) and
+[`docs/registry/`](https://github.com/telharrar/chesterton/tree/main/docs/registry/).
 
 ## Status
 
-Version 0.27.11. The record format is versioned separately (`reg --version` prints both) and
-changes only on a breaking release. Developed and tested on Linux, with every suite run at the
-Python 3.10 floor in CI; macOS should work but is unverified, and Windows is untested.
-`reg bench` drives Claude Code, Codex CLI and Antigravity CLI; everything else is agent-agnostic.
+Version 0.27.12. The record format is versioned separately (`reg --version` prints both). Tested
+on Linux, with CI at the Python 3.10 floor; macOS should work but is unverified, and Windows is
+untested.
 
 ## Licence
 

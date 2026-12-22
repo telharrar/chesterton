@@ -3,11 +3,11 @@
 # __version__ (ADR-0489).
 #
 # Every change ships as its own release, so __version__ moves often, and the
-# README names the tag in four places a reader copies verbatim: the uv and pipx
-# install lines, the clone, and the CI snippet's clone. One left behind installs
-# an older reg than the README describes -- or, for a tag cut after the last
-# docs edit, one that does not have the feature the next paragraph explains.
-# The pre-commit `rev:` example is pinned the same way.
+# README names the tag in three places a reader copies verbatim: the pre-commit
+# `rev:`, the Action's `uses:` and the CI snippet's clone. One left behind
+# installs an older reg than the README describes -- or, for a tag cut after
+# the last docs edit, one that does not have the feature the next paragraph
+# explains.
 #
 # Runnable directly; stdlib python3 only, like reg itself.
 set -uo pipefail

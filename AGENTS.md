@@ -133,7 +133,7 @@ Every change is its own release (ADR-0489). Commit straight to `main`, never on 
 
 1. Bump the patch level of `__version__` in `reg.py`. Bump the minor level instead for a change in what reg does that a user has to learn.
 2. Add a `## [X.Y.Z] - <date>` section to `CHANGELOG.md`, and its link reference at the bottom. Move the `[Unreleased]` compare link to the new tag.
-3. Move every `vX.Y.Z` in `README.md` (install commands, `rev:`, the CI clone, the Status line) and in `.pre-commit-hooks.yaml`. `tests/test_reg_version_refs.sh` fails until they all agree.
+3. Move every `vX.Y.Z` in `README.md` (the pre-commit `rev:`, the Action, the CI clone, the Status line) and in `.pre-commit-hooks.yaml`. `tests/test_reg_version_refs.sh` fails until they all agree.
 4. Commit as `<type>(<scope>): <summary>; Chesterton X.Y.Z`, then tag the commit on `main`: `git tag -a vX.Y.Z -m "Chesterton X.Y.Z"`.
 5. Push `main` and the tag, then publish the GitHub release with the version's CHANGELOG section as its notes:
 

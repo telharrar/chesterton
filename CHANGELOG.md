@@ -9,6 +9,18 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.27.12] - 2026-12-22
+
+### Changed
+
+- **The README's results table shows the hook since 0.27.0.** A new column gives each agent's
+  rate with the current closing line: Codex CLI on Luna 1 of 45, Claude Code and Antigravity CLI
+  0 of 45. Before, the table showed only the earlier wording, and the 0.27.0 result was in the
+  prose below it.
+- **The README is 240 lines, down from 431.** The benchmark findings are six short points under the
+  table. Setup for each agent is one table, with the details left to the reference. The notes on
+  the package's earlier names, upgrading and running from a checkout are gone.
+
 ## [0.27.11] - 2026-12-15
 
 ### Security
@@ -1645,7 +1657,8 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.11...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.12...HEAD
+[0.27.12]: https://github.com/telharrar/chesterton/compare/v0.27.11...v0.27.12
 [0.27.11]: https://github.com/telharrar/chesterton/compare/v0.27.10...v0.27.11
 [0.27.10]: https://github.com/telharrar/chesterton/compare/v0.27.9...v0.27.10
 [0.27.9]: https://github.com/telharrar/chesterton/compare/v0.27.8...v0.27.9
