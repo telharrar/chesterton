@@ -1,76 +1,30 @@
-import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register } from 'claude-code'
+import { atom, read } from 'claude-code'
+import type { Register } from 'claude-code'
 
-import type { RegRecord } from '../types'
-import { findIds, firstParagraph, isRecordFile, kindColor, mayWriteRecords, parseRecords, wrap } from './cards'
+import { findIds, isRecordFile, kindColor, mayWriteRecords, wrap } from './cards'
+import { registerPane } from './pane'
+import { loadRecords, summaryOf } from './records'
 
-const records = atom({ plugin: 'reg-hover', key: 'records' } as const, {})
+const records = atom({ plugin: 'reg-hover', key: 'records' } as const, {}, { shape: 'records-2' })
 const root = atom({ plugin: 'reg-hover', key: 'root' } as const, null)
 
 const CARD_MAX_W = 64
 const SUMMARY_LINES = 5
 
-// Record bodies, read once per load; a missing file caches as ''.
-const bodies = new Map<string, string>()
-// Only the newest load writes, so a slow one cannot land over a later one.
-let loads = 0
-
-// The directory reg resolves from `cwd` (store.find_repo_root): the nearest
-// `.reg/config` or `.git` walking up. `reg query --json` paths are relative
-// to it, not to the session's directory.
-async function findRoot($: EngineInterface, cwd: string): Promise<string> {
-  let dir = cwd.replace(/\/+$/, '') || '/'
-  for (;;) {
-    const config = await $.fs.stat(`${dir}/.reg/config`).catch(() => undefined)
-    if (config?.kind === 'file') return dir
-    if (await $.fs.stat(`${dir}/.git`).then(() => true, () => false)) return dir
-    const parent = dir.slice(0, dir.lastIndexOf('/')) || '/'
-    if (parent === dir) return cwd
-    dir = parent
-  }
-}
-
-async function loadRecords($: EngineInterface) {
-  const load = ++loads
-  let parsed: Record<string, RegRecord> = {}
-  let base: string | null = null
-  try {
-    const cwd = await $.session.cwd()
-    const q = await $.process.run(['reg', 'query', '--json'], { cwd, timeoutMs: 15_000 })
-    if (q.exitCode === 0) {
-      parsed = parseRecords(q.stdout)
-      base = await findRoot($, cwd)
-    }
-  } catch {
-    // No reg on PATH: the mod stays inert.
-  }
-  // Not a registry, or no reg: nothing from an earlier directory stays.
-  if (load !== loads) return
-  await update($, records, () => parsed)
-  await update($, root, () => base)
-  bodies.clear()
-}
-
-async function summaryOf($: EngineInterface, base: string, id: string, path: string, reason: string) {
-  if (reason !== '') return reason
-  let body = bodies.get(id)
-  if (body === undefined) {
-    try {
-      body = firstParagraph(await $.fs.read(`${base}/${path}`))
-    } catch {
-      body = ''
-    }
-    bodies.set(id, body)
-  }
-  return body
-}
-
 export const register: Register = on => {
   // Loaded in the background: a session never waits on reg to start.
+  // The command comes second, so a refused registration costs the pane alone.
   on('session.start', async ($, e, next) => {
     void loadRecords($)
+    await $.command.register({
+      name: 'registry',
+      description: "List this repository's open registry records in a pane",
+      immediate: true,
+    })
     return next(e)
   })
+
+  registerPane(on)
 
   // Records changed through the CLI, git, or an edit of a record file: pick
   // up the new titles and bodies, after the call has returned.

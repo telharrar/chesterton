@@ -1,6 +1,6 @@
 import { describe, expect, mock, test } from 'claude-code/testing'
 
-import { findIds, firstParagraph, isRecordFile, mayWriteRecords, parseRecords, wrap } from './cards'
+import { findIds, firstLine, firstParagraph, isRecordFile, mayWriteRecords, parseRecords, unreadableCount, wrap } from './cards'
 
 const RECORDS = JSON.stringify([
   { id: 'ADR-0471', kind: 'decision', title: 'Nothing here pins or copies reg', disposition: 'accepted', reason: '', path: 'docs/adr/ADR-0471-x.md' },
@@ -41,7 +41,7 @@ describe('cards', () => {
   })
 
   test('commands and files that may change records', () => {
-    for (const c of ['reg set ADR-0516 --title x', 'python3 reg.py set ADR-0516', './reg.py new --kind decision', 'reg compact', 'git pull --rebase', 'git checkout main']) {
+    for (const c of ['reg set ADR-0516 --title x', 'python3 reg.py set ADR-0516', './reg.py new --kind decision', 'reg compact', 'reg retire TODO-0001', 'git pull --rebase', 'git checkout main']) {
       expect(mayWriteRecords(c)).toBe(true)
     }
     for (const c of ['reg query --json', 'reg lint', 'git status', 'git log --oneline']) {
@@ -51,6 +51,28 @@ describe('cards', () => {
     expect(isRecordFile('docs/registry/TODO-10000-x.md')).toBe(true)
     expect(isRecordFile('/repo/reglib/setup.py')).toBe(false)
     expect(isRecordFile('/repo/docs/adr/README.md')).toBe(false)
+  })
+
+  test('what the pane needs is parsed, and absent fields are empty', () => {
+    const records = parseRecords(JSON.stringify([
+      { id: 'TODO-0001', open: true, created: '2026-12-01', affects: ['a.ts', 'b.ts'] },
+      { id: 'TODO-0002' },
+    ]))
+    expect(records['TODO-0001']).toMatchObject({ open: true, created: '2026-12-01', affects: ['a.ts', 'b.ts'] })
+    expect(records['TODO-0002']).toMatchObject({ open: false, created: '', affects: [] })
+  })
+
+  test('the count of unreadable records is read off the notice on stderr', () => {
+    const notice = 'reg query: 3 record file(s) could not be read and are left out; run reg lint:\n  a: b\n'
+    expect(unreadableCount(notice)).toBe(3)
+    expect(unreadableCount(`some warning\n${notice}`)).toBe(3)
+    expect(unreadableCount('')).toBe(0)
+    expect(unreadableCount('reg query: showing 2 of 9 (--limit)')).toBe(0)
+  })
+
+  test('firstLine skips blank lines', () => {
+    expect(firstLine('\n  reg: error: boom  \nmore')).toBe('reg: error: boom')
+    expect(firstLine('')).toBe('')
   })
 
   test('wrap cuts to the line budget with an ellipsis', () => {

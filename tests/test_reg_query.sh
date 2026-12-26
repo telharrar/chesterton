@@ -153,4 +153,20 @@ expect_eq "an id no shipped pattern holds still filters (a newer reg may cite it
 expect_pass "...but says it is not a pattern this reg ships, so a typo is not read as 'no instances'" \
     bash -c '[[ "$1" == *"P-0099 is not a pattern this reg ships"*"P-0001"* ]]' _ "$ERR"
 
+printf '\n=== a record file that cannot be read is named, not dropped in silence ===\n'
+# A header with merge-conflict markers left `query --json` printing a shorter
+# list at exit 0 with nothing on stderr: a reader took "[]" for "nothing open".
+expect_eq "a readable registry says nothing on stderr" "" "$(reg query --json 2>&1 >/dev/null)"
+BROKEN="$R/docs/registry/TODO-0099-broken.md"
+printf -- '---\nid: TODO-0099\n<<<<<<< HEAD\nkind: deferred\n---\nbody\n' > "$BROKEN"
+WHOLE="$(reg query --json 2>/dev/null)"; RC=$?
+expect_eq "the exit code stays 0" "0" "$RC"
+expect_pass "stdout is still JSON" python3 -c 'import json,sys; json.loads(sys.argv[1])' "$WHOLE"
+for mode in --json --ids --summary --open --quiet; do
+    ERR="$(reg query "$mode" 2>&1 >/dev/null)"
+    expect_pass "$mode counts it and names the file" bash -c \
+        '[[ "$1" == "reg query: 1 record file(s) could not be read and are left out; run reg lint:"*"docs/registry/TODO-0099-broken.md: "* ]]' _ "$ERR"
+done
+mv "$BROKEN" "$SANDBOX_ROOT/"
+
 test_summary

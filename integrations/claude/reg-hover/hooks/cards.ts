@@ -7,7 +7,7 @@ const RECORD_FILE = /(?:^|[\\/])[A-Z]{3,4}-\d{1,6}(?:-[^\\/]*)?\.md$/
 // reg's writing verbs however reg is run (`reg`, `python3 reg.py`, `./reg.py`),
 // and git commands that move the work tree.
 const RECORD_WRITE =
-  /\breg(?:\.py)?\s+(?:new|set|supersede|renumber|reanchor|import|compact)\b|\bgit\s+(?:pull|checkout|switch|merge|rebase|reset|restore|stash|cherry-pick|revert|am)\b/
+  /\breg(?:\.py)?\s+(?:new|set|supersede|renumber|reanchor|import|compact|retire)\b|\bgit\s+(?:pull|checkout|switch|merge|rebase|reset|restore|stash|cherry-pick|revert|am)\b/
 
 /** Whether a Bash command may have added, changed or removed records. */
 export function mayWriteRecords(command: string): boolean {
@@ -28,11 +28,16 @@ export function findIds(text: string, records: Record<string, RegRecord>): strin
   return [...seen]
 }
 
-/** `reg query --json` reduced to what a card shows. */
+/** `reg query --json` reduced to what a card and the pane show. */
 export function parseRecords(json: string): Record<string, RegRecord> {
+  return placeRecords(JSON.parse(json)).records
+}
+
+/** The rows of `reg query --json` by id, and how many had none or one already
+ * taken: two branches that each took the next number leave two such files. */
+export function placeRecords(rows: Array<Record<string, unknown>>): { records: Record<string, RegRecord>; unplaced: number } {
   const out: Record<string, RegRecord> = {}
-  const raw = JSON.parse(json) as Array<Record<string, unknown>>
-  for (const r of raw) {
+  for (const r of rows) {
     const s = (k: string) => (typeof r[k] === 'string' ? (r[k] as string) : '')
     if (s('id') === '') continue
     out[s('id')] = {
@@ -42,9 +47,22 @@ export function parseRecords(json: string): Record<string, RegRecord> {
       disposition: s('disposition'),
       reason: s('reason'),
       path: s('path'),
+      open: r['open'] === true,
+      created: s('created'),
+      affects: Array.isArray(r['affects']) ? r['affects'].filter(a => typeof a === 'string') : [],
     }
   }
-  return out
+  return { records: out, unplaced: rows.length - Object.keys(out).length }
+}
+
+/** How many record files reg said it could not read (`_note_unreadable` in reg.py). */
+export function unreadableCount(stderr: string): number {
+  return Number(/^reg query: (\d+) record file\(s\) could not be read/m.exec(stderr)?.[1] ?? 0)
+}
+
+/** The first line of `text` that is not blank, trimmed; '' when there is none. */
+export function firstLine(text: string): string {
+  return text.split('\n').map(l => l.trim()).find(l => l !== '') ?? ''
 }
 
 /** The first paragraph of a record file's body, after its front matter and

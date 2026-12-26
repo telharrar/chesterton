@@ -56,6 +56,10 @@ reg mcp                          # the registry as read-only MCP tools on stdio 
 reg report --diff main           # Markdown for a pull request: what governs the changed lines
 ```
 
+**Records that cannot be read.** `reg query` names every record file it could not parse, for example
+one with merge-conflict markers in its header, on stderr. The listing leaves those records out, and
+the exit code and the JSON on stdout stay the same; `reg lint` is what fails on them.
+
 **Drafting the missing records.** `reg suggest` reads the same files `reg scan` does and, for every
 fallback-shaped site with no `@reg` marker, prints one draft per enclosing function: a `reg new`
 command with the kind, `--affects`, `--symbol` and any `--pattern` the rule cites filled in, and
@@ -250,7 +254,8 @@ copy is pinned by the plugin's `version`, which is the release: `/plugin` update
 third-party marketplaces do not auto-update unless you turn that on. The `reg` you run in a
 terminal is a separate install and may be at another release. Use the plugin or
 `reg setup claude`, not both: with both, every record arrives twice, and `reg doctor` warns. The
-hover cards are not part of the plugin; they still come from `reg setup claude --mod`.
+hover cards and the open-items pane are not part of the plugin; they still come from
+`reg setup claude --mod`.
 
 **What an edit receives.** Every record whose `affects` matches the file, with one narrowing
 (ADR-0524). A record that names `symbols` in a Python or shell file is detailed only when the
@@ -284,14 +289,17 @@ the same from a clone or a `uv tool`/pipx install:
 - **Settings it cannot parse.** A `settings.json` that does not parse is refused even with
   `--force`.
 - **Re-running.** A second run changes nothing. `--dry-run` prints the plan.
-- **The hover cards (`--mod`).** Opt-in: it also links `reg-hover` to the Claude Code mod reg
-  ships and appends that link to `env.CLAUDE_CODE_PLUGIN_DIRS` in `settings.json`, keeping every
-  folder already listed. In a new session, each record ID a reply names gets a chip under the
-  reply, and hovering it shows the record's kind, disposition, title and reason (hover needs the
-  fullscreen terminal or the desktop app). Once set up, a run without `--mod` keeps the link
-  current, so an upgrade carries it along (ADR-0516). To turn it off, remove its entry from
-  `env.CLAUDE_CODE_PLUGIN_DIRS` or delete the link: a later run brings neither back, and drops an
-  entry whose link is gone.
+- **The hover cards and the open-items pane (`--mod`).** Opt-in: it also links `reg-hover` to the
+  Claude Code mod reg ships and appends that link to `env.CLAUDE_CODE_PLUGIN_DIRS` in
+  `settings.json`, keeping every folder already listed. In a new session, each record ID a reply
+  names gets a chip under the reply, and hovering it shows the record's kind, disposition, title
+  and reason (hover needs the fullscreen terminal or the desktop app). `/registry` opens a pane
+  listing the repository's open records, with a button per record type to filter by; pressing an
+  item shows what it is about, and its Ask Claude button adds a question to the prompt box without
+  sending it. The pane opens only on that command, which also reads the records again (ADR-0593).
+  Once set up, a run without `--mod` keeps the link current, so an upgrade carries it along
+  (ADR-0516). To turn it off, remove its entry from `env.CLAUDE_CODE_PLUGIN_DIRS` or delete the
+  link: a later run brings neither back, and drops an entry whose link is gone.
 
 **Codex** — `reg setup codex` does for Codex what `reg setup claude` does for Claude Code, minus
 the skills. Under Codex's config directory (`--config-dir`, else `$CODEX_HOME`, else `~/.codex`) it

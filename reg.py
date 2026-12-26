@@ -40,7 +40,7 @@ import sys
 #: wrong staleness signal, and a wrong one is worse than none. Every change
 #: ships as its own release (ADR-0489): bump the patch level with it and tag
 #: the commit; tests/test_reg_version_refs.sh keeps the docs' tags in step.
-__version__ = "0.28.0"
+__version__ = "0.29.0"
 
 #: This file's own directory: reg's root, holding reglib/, hooks/ and bench/.
 _HERE = os.path.dirname(os.path.realpath(__file__))
@@ -978,6 +978,21 @@ def _all_dispositions() -> set:
     return {d for k in record_mod.KINDS.values() for d in k.disposition_names}
 
 
+def _note_unreadable(st) -> None:
+    """Name on stderr every record file that could not be parsed.
+
+    Such a record is in no listing, so without this a header holding merge
+    conflict markers made `query --json` print a shorter list, or `[]`, at exit
+    0: "nothing open" and "could not read it" were one answer. On stderr
+    because stdout is data, and printed under `--quiet` too. The hover mod
+    reads the count off the first line (`unreadableCount` in cards.ts).
+    """
+    if st.errors:
+        print(f"reg query: {len(st.errors)} record file(s) could not be read and are left "
+              "out; run reg lint:\n"
+              + "\n".join(f"  {e.path}: {e.message}" for e in st.errors), file=sys.stderr)
+
+
 def cmd_query(args) -> int:
     st = _open_store(args)
 
@@ -989,6 +1004,7 @@ def cmd_query(args) -> int:
     # different answers, not narrower ones.
     if args.json and (args.compact or args.ids):
         return _die("query: --json cannot be combined with --compact or --ids", EXIT_USAGE)
+    _note_unreadable(st)
     parts: list[str] = []
     if args.file:
         rel = anchors.repo_rel(st.root, args.file)
@@ -5367,7 +5383,8 @@ def build_parser() -> argparse.ArgumentParser:
                      help="print the plan and write nothing")
     psetc.add_argument("--mod", action="store_true",
                      help="also link the Claude Code mod that shows a hover card for "
-                          "each record ID a reply names, and list it in settings.json's "
+                          "each record ID a reply names and lists the open records "
+                          "in a pane (/registry), and list it in settings.json's "
                           "env.CLAUDE_CODE_PLUGIN_DIRS; later runs keep it")
     psetc.set_defaults(func=cmd_setup_claude, needs_repo=False)
     psetx = setsub.add_parser(

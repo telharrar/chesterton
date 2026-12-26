@@ -9,6 +9,23 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-26
+
+### Added
+
+- **A pane listing the open records in Claude Code (`/registry`).** It is part of the mod
+  `reg setup claude --mod` installs, beside the hover cards. It lists every record of the current
+  repository that still needs a decision or work, with a button per record type to filter by.
+  Pressing an item shows its full title, age, reason, first paragraph and files, and an Ask Claude
+  button that adds a question about it to the prompt box without sending it. An empty pane says
+  why: nothing open, no registry, or a registry that could not be read (ADR-0593).
+
+### Changed
+
+- `reg query` names every record file it could not read on stderr. A record with merge-conflict
+  markers in its header used to be left out of the listing without a word. The exit code and the
+  JSON on stdout are unchanged.
+
 ## [0.28.0] - 2026-12-26
 
 ### Added
@@ -1716,7 +1733,8 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.28.0...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.29.0...HEAD
+[0.29.0]: https://github.com/telharrar/chesterton/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/telharrar/chesterton/compare/v0.27.16...v0.28.0
 [0.27.16]: https://github.com/telharrar/chesterton/compare/v0.27.15...v0.27.16
 [0.27.15]: https://github.com/telharrar/chesterton/compare/v0.27.14...v0.27.15

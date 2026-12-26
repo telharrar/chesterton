@@ -34,7 +34,8 @@ Three things, under Claude's config directory (`$CLAUDE_CONFIG_DIR`, default
                                     `env REG_BIN='<this reg>' bash '<reg-hook.sh>'`
 
 and, with `--mod` (ADR-0516), a fourth: the Claude Code mod that shows a hover
-card for every record ID a reply names.
+card for every record ID a reply names, and a pane of the open records
+(`/registry`, ADR-0593).
 
   reg-hover                      -> a LINK to the shipped integrations/claude/reg-hover
   settings.json                  -> that link appended to env.CLAUDE_CODE_PLUGIN_DIRS
