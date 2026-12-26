@@ -5,7 +5,7 @@ title: The GitHub Action posts reg report as one pull-request comment it edits i
 disposition: accepted
 reason: A reviewer sees the diff but not the reasons behind the code it changes, so a record can be undone in review without anyone noticing. One comment, edited on each push, puts those reasons beside the diff without a new comment per push. A fork's token cannot comment, so a failed post is a warning; lint stays the only gate.
 reopen_when: The Action edits a comment it did not write, fails a check because a comment could not be posted, or reviewers report the comment as noise they skip.
-check: "! bash tests/test_reg_report.sh"
+check: bash tests/check-suite.sh tests/test_reg_report.sh
 affects:
   - action.yml
   - integrations/github/report.sh
@@ -15,6 +15,7 @@ affects:
 symbols:
   - reg.py::cmd_report
 created: 2026-11-22
+updated: 2026-12-26
 ---
 
 Built 2026-11-22.

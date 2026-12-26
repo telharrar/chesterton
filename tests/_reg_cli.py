@@ -41,9 +41,8 @@ def batch() -> int:
     For building fixtures: forty `reg new` calls cost forty interpreters run
     one by one, and the records are the same either way. Not for a command
     whose answer depends on an earlier one in the same batch through state reg
-    keeps per process: reglib/tools.py caches .reg/tools.local per root, and
-    every Config extends reglib/langset.py's tables and never unregisters
-    (ADR-0275), so keep a batch to one root and leave its langset keys alone.
+    keeps per process: reglib/tools.py caches .reg/tools.local per root, so
+    keep a batch to one root and leave the tool locations alone.
     Stops at the first command that fails and exits with its status.
     """
     reg = _load()

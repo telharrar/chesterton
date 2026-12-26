@@ -20,6 +20,8 @@ from __future__ import annotations
 import fnmatch
 import os
 import re
+from types import MappingProxyType
+from typing import Mapping, NamedTuple
 
 from . import shipped
 from .anchors import MARKER_RE
@@ -32,28 +34,27 @@ __all__ = ["Rule", "load_langset", "langset_for_path", "iter_code_lines",
 # rather than scanned with a guessed ruleset: applying Python heuristics to
 # YAML would manufacture findings, and a manufactured finding in an advisory
 # report is worse than a missed one -- it is what teaches people to ignore it.
-EXT_LANGSET = {
+EXT_LANGSET = MappingProxyType({
     ".py": "python", ".pyi": "python",
     ".sh": "shell", ".bash": "shell",
     ".js": "javascript", ".mjs": "javascript", ".cjs": "javascript",
     ".ts": "javascript", ".tsx": "javascript", ".jsx": "javascript",
     ".go": "go",
     ".rs": "rust",
-}
+})
 
 # Basename glob -> langset, for files an extension cannot name: `Dockerfile`,
 # `Makefile`, `Jenkinsfile`. Empty as shipped -- which ruleset a Dockerfile's
 # RUN lines deserve is the repository's call -- and filled from `.reg/config`'s
 # `langset_file` (TODO-0435). Consulted BEFORE the extension, so
 # `Dockerfile.dev` can be named even though `.dev` means nothing.
-FILE_LANGSET: dict[str, str] = {}
+FILE_LANGSET = MappingProxyType({})
 
 # Interpreter -> langset for an extensionless file's shebang. Matched as a
 # substring of the `#!` line, so `sh` also covers `bash`, `zsh` and `dash`;
 # order decides, and a repository's own `langset_shebang` entries go FIRST.
 _SHEBANG_LANGSET = (("python", "python"), ("bash", "shell"), ("sh", "shell"),
                     ("node", "javascript"))
-SHEBANG_EXTRA: list[tuple[str, str]] = []
 
 # Line-comment openers per langset. A line that is ENTIRELY a comment is not a
 # site -- and prose about a fallback is the commonest false positive there is,
@@ -64,33 +65,36 @@ SHEBANG_EXTRA: list[tuple[str, str]] = []
 # first `#` would need to know about strings -- `2>/dev/null` and `${x:-#}` both
 # contain one -- and mangling a real line to silence a rare false positive is the
 # worse trade. A trailing comment still reports, and `@reg` retires it.
-LINE_COMMENT = {
+LINE_COMMENT = MappingProxyType({
     "python": ("#",),
     "shell": ("#",),
     "javascript": ("//", "*", "/*"),
     "go": ("//", "*", "/*"),
     "rust": ("//", "*", "/*"),
-}
+})
+
+
+class LanguageTables(NamedTuple):
+    extensions: Mapping[str, str]
+    comments: Mapping[str, tuple[str, ...]]
+    files: Mapping[str, str]
+    shebangs: tuple[tuple[str, str], ...]
+
+
+DEFAULTS = LanguageTables(EXT_LANGSET, LINE_COMMENT, FILE_LANGSET, _SHEBANG_LANGSET)
 
 
 def apply_config(ext_map: dict, comment_map: dict, file_map: dict | None = None,
-                 shebang_map: dict | None = None) -> None:
-    """Register a repository's own langsets from `.reg/config`.
-
-    Extends the module tables IN PLACE, config winning over the shipped entry
-    for the same key. One config per process -- the CLI runs once per
-    invocation -- so a module-level table is the simplest true statement of
-    "what this repository calls code".
-    """
-    for ext, name in ext_map.items():
-        EXT_LANGSET[ext] = name
-    for name, openers in comment_map.items():
-        LINE_COMMENT[name] = tuple(openers)
-    for pattern, name in (file_map or {}).items():
-        FILE_LANGSET[pattern] = name
-    for needle, name in (shebang_map or {}).items():
-        SHEBANG_EXTRA[:] = [(n, l) for n, l in SHEBANG_EXTRA if n != needle]
-        SHEBANG_EXTRA.append((needle, name))
+                 shebang_map: dict | None = None) -> LanguageTables:
+    """Build a snapshot from shipped defaults for every configuration load."""
+    if not (ext_map or comment_map or file_map or shebang_map):
+        return DEFAULTS
+    return LanguageTables(
+        MappingProxyType({**EXT_LANGSET, **ext_map}),
+        MappingProxyType({**LINE_COMMENT, **{k: tuple(v) for k, v in comment_map.items()}}),
+        MappingProxyType({**FILE_LANGSET, **(file_map or {})}),
+        (*((shebang_map or {}).items()), *_SHEBANG_LANGSET),
+    )
 
 
 class Rule:
@@ -144,7 +148,7 @@ def overlay_dir(root: str) -> str:
     return os.path.join(root, OVERLAY_SUBDIR)
 
 
-def _looks_like(path: str) -> str | None:
+def _looks_like(path: str, tables: LanguageTables) -> str | None:
     try:
         with open(path, "r", encoding="utf-8") as fh:
             first = fh.readline(200)
@@ -152,14 +156,15 @@ def _looks_like(path: str) -> str | None:
         return None
     if not first.startswith("#!"):
         return None
-    for needle, name in (*SHEBANG_EXTRA, *_SHEBANG_LANGSET):
+    for needle, name in tables.shebangs:
         if needle in first:
             return name
     return None
 
 
 def langset_for_path(relpath: str, root: str = ".",
-                     fallback: str | None = None) -> str | None:
+                     fallback: str | None = None,
+                     tables: LanguageTables = DEFAULTS) -> str | None:
     """Which ruleset applies to ``relpath``, or None to leave it unscanned.
 
     ``fallback`` is `.reg/config`'s ``langset:``, and it answers exactly one
@@ -173,16 +178,16 @@ def langset_for_path(relpath: str, root: str = ".",
     A shebang still wins. It is evidence read from the file itself, and a
     repo-wide setting is a statement about the files that carry none.
     """
-    if FILE_LANGSET:
+    if tables.files:
         base = os.path.basename(relpath)
-        for pattern, name in FILE_LANGSET.items():
+        for pattern, name in tables.files.items():
             if fnmatch.fnmatchcase(base, pattern):
                 return name
     ext = os.path.splitext(relpath)[1].lower()
-    if ext in EXT_LANGSET:
-        return EXT_LANGSET[ext]
+    if ext in tables.extensions:
+        return tables.extensions[ext]
     if not ext:  # an extensionless executable is usually a shell script
-        return _looks_like(os.path.join(root, relpath)) or fallback
+        return _looks_like(os.path.join(root, relpath), tables) or fallback
     return None
 
 
@@ -290,7 +295,7 @@ def load_langset(name: str, directory: str | None = None,
     return rules, errors
 
 
-def iter_code_lines(text: str, langset: str | None = None):
+def iter_code_lines(text: str, langset: str | None = None, tables: LanguageTables = DEFAULTS):
     """Yield ``(line_no, line)`` for the lines a pass has any business reading.
 
     THE one place the three skips live. They were written three times -- here,
@@ -323,7 +328,7 @@ def iter_code_lines(text: str, langset: str | None = None):
       every pass. A marker is `@reg` followed by an ID, so requiring the ID
       costs a real marker nothing and stops a coincidence suppressing a site.
     """
-    openers = LINE_COMMENT.get(langset or "", ())
+    openers = tables.comments.get(langset or "", ())
     for line_no, line in enumerate(text.splitlines(), 1):
         stripped = line.lstrip()
         if not stripped:
@@ -335,7 +340,8 @@ def iter_code_lines(text: str, langset: str | None = None):
         yield line_no, line
 
 
-def scan_text(text: str, rules, path: str = "", langset: str | None = None) -> list[Site]:
+def scan_text(text: str, rules, path: str = "", langset: str | None = None,
+              tables: LanguageTables = DEFAULTS) -> list[Site]:
     """Report one site per (line, rule). Skips are `iter_code_lines`'.
 
     A multi-line rule reads the window of code lines starting at each line, and
@@ -344,7 +350,7 @@ def scan_text(text: str, rules, path: str = "", langset: str | None = None) -> l
     a line that has nothing to do with it.
     """
     sites: list[Site] = []
-    lines = list(iter_code_lines(text, langset))
+    lines = list(iter_code_lines(text, langset, tables))
     for i, (line_no, line) in enumerate(lines):
         for rule in rules:
             if rule.span == 1:

@@ -99,7 +99,8 @@ cites the record and its supersession chain -- the records whose prose goes stal
 
 ```bash
 reg set TODO-0042 --disposition done --reopen-when "The cache pruning regression test fails" \
-        --check '! bash tests/test_cache.sh' --add-affects 'tests/test_cache.sh' \
+        --check 'bash tests/test_cache.sh; rc=$?; case $rc in 0) exit 1;; 1) exit 0;; *) exit $rc;; esac' \
+        --add-affects 'tests/test_cache.sh' \
         --append-body $'## Closed 2026-09-24\n\nPruned on every start; tests/test_cache.sh pins it.'
 ```
 
@@ -145,8 +146,9 @@ The date is the record's own `created:`; `reg new --check '<cmd>'` does that quo
 has occurred and **1** when it has not; anything else — 2, 127, a timeout — is an evaluation
 failure, reported as `UNEVALUABLE` and never folded into "holds". The old form of this example,
 `git log -1 --oneline -- src/07b_*.py | grep -q .`, decides nothing: it exits 0 whenever the
-file has any history, so it would report REOPEN forever. A command that succeeds on health, such
-as a test suite, is negated: `! bash tests/x.sh`, or every green suite reports REOPEN. A check must be read-only and must not
+file has any history, so it would report REOPEN forever. For a suite that returns 0 on success and 1 on a failed assertion, swap only
+those two statuses as in the cache example above. Preserve other failures. Shell negation
+would turn a missing script into a reason to reopen. A check must be read-only and must not
 acquire credentials the caller did not knowingly provide.
 
 A date is the admission of last resort, and should be marked as one. This matters: a
@@ -238,6 +240,7 @@ reg suggest <files>     # the reg new command each unrecorded site is missing; w
 reg render --check      # rendered rules files are current (no-op without render_targets)
 reg verify --changed HEAD~1   # run the checks of records anchored to what changed
 reg verify --all              # run every check in the repository
+reg verify --all --reuse-identical  # only when repeated commands can share one result
 reg verify --print-only       # list the commands without running any of them
 ```
 

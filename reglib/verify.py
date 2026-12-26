@@ -21,10 +21,12 @@ from __future__ import annotations
 
 import json
 import os
+import selectors
+import signal
 import subprocess
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from . import anchors  # for the glob matcher used by --changed
 
@@ -34,6 +36,7 @@ EXIT_OK, EXIT_REOPEN, EXIT_UNEVALUABLE, EXIT_USAGE = 0, 5, 4, 2
 #: line that explains it -- a `command not found`, the count a query returned --
 #: without turning one noisy check into the whole report.
 OUTPUT_TAIL_LINES = 5
+OUTPUT_TAIL_BYTES = 16 * 1024
 
 
 @dataclass
@@ -128,6 +131,41 @@ def select(store, ids, all_: bool, changed: str | None):
     return recs
 
 
+def _run_check(cmd, root, deadline, tail):
+    """Drain a pipe under a single deadline, including time spent waiting for EOF."""
+    if os.name != "posix":
+        raise OSError("check process groups require POSIX")
+    with selectors.DefaultSelector() as selector, subprocess.Popen(
+            cmd, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            start_new_session=True) as proc:
+        try:
+            selector.register(proc.stdout, selectors.EVENT_READ)
+            while True:
+                left = deadline - time.monotonic()
+                if left <= 0 or not selector.select(left):
+                    raise TimeoutError
+                block = os.read(proc.stdout.fileno(), OUTPUT_TAIL_BYTES)
+                if not block:
+                    break
+                tail.extend(block)
+                del tail[:-OUTPUT_TAIL_BYTES]
+            # A check may close stdout long before it exits.
+            return proc.wait(timeout=max(0, deadline - time.monotonic()))
+        finally:
+            # Keep the group leader unreaped until after the signal, even
+            # when a child inherited the pipe and the leader already exited.
+            if proc.returncode is None:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:  # @reg ADR-0592
+                    pass  # The group has already exited.
+
+
+def _output_tail(data):
+    text = data.decode("utf-8", errors="replace").strip()
+    return "\n".join(text.splitlines()[-OUTPUT_TAIL_LINES:])
+
+
 def evaluate(root: str, rec, timeout: float) -> Result:
     """Run one record's check from the repository root and classify the exit.
 
@@ -148,30 +186,27 @@ def evaluate(root: str, rec, timeout: float) -> Result:
     cmd = (["bash", script] if os.path.isfile(script) and " " not in check
            else ["bash", "-o", "pipefail", "-c", check])
     started = time.monotonic()
+    data = bytearray()
     try:
-        proc = subprocess.run(cmd, cwd=root, text=True, timeout=timeout,
-                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    except subprocess.TimeoutExpired as exc:
-        # `text=True` makes this a str, but `TimeoutExpired.stdout` is also the
-        # attribute a bytes-mode caller reads, and it is None when nothing was
-        # captured. Decoding defensively costs a branch and removes a crash
-        # from the one path that is already reporting a failure.
-        out = (exc.stdout.decode("utf-8", "replace") if isinstance(exc.stdout, bytes)
-               else (exc.stdout or ""))
+        rc = _run_check(cmd, root, started + timeout, data)
+    except (TimeoutError, subprocess.TimeoutExpired):
         return Result(rec.id, "UNEVALUABLE", check, "timeout", time.monotonic() - started,
-                      f"timeout after {timeout:g}s\n{out}".strip())
+                      f"timeout after {timeout:g}s\n{_output_tail(data)}".strip())
+    except (OSError, ValueError, OverflowError) as exc:
+        return Result(rec.id, "UNEVALUABLE", check, None, time.monotonic() - started,
+                      f"cannot run check: {exc}")
     seconds = time.monotonic() - started
-    tail = "\n".join((proc.stdout or "").strip().splitlines()[-OUTPUT_TAIL_LINES:])
-    if proc.returncode == 0:
+    tail = _output_tail(data)
+    if rc == 0:
         return Result(rec.id, "REOPEN", check, 0, seconds, tail)
-    if proc.returncode == 1:
+    if rc == 1:
         return Result(rec.id, "HOLDS", check, 1, seconds, tail)
     # Everything else -- 2 from a misused flag, 127 from a command that is not
     # installed, a signal -- is "we could not measure it". Folding those into
     # HOLDS is the silent degradation this tool exists to refuse: a check that
     # stopped working would report the record as healthy forever.
-    return Result(rec.id, "UNEVALUABLE", check, proc.returncode, seconds,
-                  f"exit {proc.returncode}\n{tail}".strip())
+    return Result(rec.id, "UNEVALUABLE", check, rc, seconds,
+                  f"exit {rc}\n{tail}".strip())
 
 
 # ---------------------------------------------------------------------------
@@ -274,7 +309,7 @@ def _outcome_line(res) -> str:
 
 def run(store, ids, *, all_: bool, changed: str | None, print_only: bool,
         timeout: float, as_json: bool, jobs: int = 1, history: bool = True,
-        out=sys.stdout, err=sys.stderr) -> int:
+        reuse_identical: bool = False, out=sys.stdout, err=sys.stderr) -> int:
     try:
         recs = select(store, ids, all_, changed)
     except ValueError as exc:
@@ -306,7 +341,28 @@ def run(store, ids, *, all_: bool, changed: str | None, print_only: bool,
     # terminal sees what ran BEFORE it ran. It is suppressed only under --json,
     # where the caller asked for one parseable document and interleaved prose
     # would make it two.
-    results = _run_pool(store.root, recs, timeout, jobs, as_json, out)
+    # Group before dispatch so even simultaneous workers run a shared
+    # command once. Keep history and output keyed by the original records.
+    unique = []
+    first = {}
+    indices = []
+    for rec in recs:
+        command = str(rec.meta.get("check", "")).strip()
+        if reuse_identical and command and command in first:
+            indices.append(first[command])
+        else:
+            first[command] = len(unique)
+            indices.append(len(unique))
+            unique.append(rec)
+    measured = _run_pool(store.root, unique, timeout, jobs, as_json, out)
+    results = []
+    for rec, index in zip(recs, indices):
+        result = measured[index]
+        if rec is not unique[index]:
+            if not as_json:
+                print(f"{rec.id}  {result.outcome} (reused {result.rec_id})", file=out)
+            result = replace(result, rec_id=rec.id)
+        results.append(result)
 
     # "Reopened" says the condition holds; only a comparison can say it is NEW,
     # which is the one thing a weekly run is for (TODO-0437).

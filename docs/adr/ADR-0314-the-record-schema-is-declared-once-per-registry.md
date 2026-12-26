@@ -5,13 +5,13 @@ title: The record schema is declared once per registry, and never guessed
 disposition: accepted
 reason: reg removed a kind once (ADR-0150 removed `format`), and a consumer pins a v* release tag while running whatever reg is on their PATH -- so two vintages reading one registry is the normal case. Without a declared schema the symptom of that mismatch is `unknown kind 'format'`, which blames the record for the tool being old.
 reopen_when: A per-record schema field is added, or the gate stops refusing a declared schema this reg cannot honour.
-check: "! bash tests/test_reg_schema.sh >/dev/null 2>&1"
+check: bash tests/check-suite.sh tests/test_reg_schema.sh
 affects:
   - reglib/store.py
   - .reg/config
   - tests/test_reg_schema.sh
 created: 2026-09-18
-updated: 2026-11-22
+updated: 2026-12-26
 ---
 
 **Per registry, not per record.** Frontmatter is injected on every prompt touching an anchored

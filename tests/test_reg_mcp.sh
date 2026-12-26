@@ -16,7 +16,7 @@
 #     and every other command still runs.
 #
 # The SDK half needs `import mcp` in python3. Without it the suite FAILS under
-# CI (which installs it) and skips that half, loudly, elsewhere.
+# CI. The suite adapter requires it for verification. Other local runs report a skip.
 set -uo pipefail
 if [[ "${TRACE-0}" == "1" ]]; then set -o xtrace; fi
 
@@ -72,7 +72,10 @@ expect_pass "every other command still runs without it" \
     bash -c "PYTHONPATH='$SHIM' python3 -B '$REG_CLI' --root '$REPO' query --file src/app.py --ids | grep -q '$ALPHA'"
 
 if ! python3 -c 'import mcp.client.stdio' 2>/dev/null; then  # @reg 0527
-    if [[ -n "${CI-}" ]]; then
+    if [[ "${REG_REQUIRE_MCP-}" == 1 ]]; then
+        printf 'The MCP SDK is required for verification. Install mcp>=2.3,<3 for python3.\n' >&2
+        exit 2
+    elif [[ -n "${CI-}" ]]; then
         expect_pass "CI has the MCP SDK installed for python3" false
     else
         printf 'SKIP the MCP SDK is not importable by python3 (%s); install mcp>=2.3,<3 to run the rest\n' \
@@ -176,4 +179,54 @@ expect_pass "the calls about run.sh answered" \
 expect_fail "no tool ran the record's check, even with verify enabled" test -e "$CHECK_RAN"
 expect_fail "...nor the declared tool" test -e "$TOOL_RAN"
 
+# The client changes the fixture between requests. The same server must
+# produce the same drafts as a fresh CLI for each configuration (TODO-0589).
+expect_pass "MCP forgets removed and replaced language mappings" \
+    python3 -B - "$REPO" "$REG_CLI" <<'PY'
+import json, subprocess, sys
+from pathlib import Path
+import anyio
+from mcp.client.session import ClientSession
+from mcp.client.stdio import StdioServerParameters, stdio_client
+
+root = Path(sys.argv[1])
+config = root / ".reg/config"
+original = config.read_text()
+argv = [sys.argv[2], "--root", str(root)]
+paths = ["src/ext.zzz", "src/File.zz", "src/runme", "src/comment.py"]
+for path in paths:
+    (root/path).write_text("#!/usr/bin/python\n# x = value or 0\nx = value or 0\n")
+custom = """langset_ext:
+  - .zzz=python
+langset_file:
+  - File.zz=python
+langset_shebang:
+  - python=shell
+langset_comment:
+  - python=;;
+"""
+
+async def compare():
+    params = StdioServerParameters(command=sys.executable, args=[*argv, "mcp"])
+    async with stdio_client(params) as streams, ClientSession(*streams) as session:
+        await session.initialize()
+        snapshots = []
+        for overlay in (custom, custom.replace(".zzz=python", ".zzz=shell"), ""):
+            config.write_text(original + "\n" + overlay)
+            expected = json.loads(subprocess.check_output(
+                [sys.executable, *argv, "suggest", "--json", *paths]))
+            result = await session.call_tool("suggest_records", {"paths": paths})
+            assert not result.is_error, result
+            actual = json.loads(result.content[0].text)
+            actual.pop("notes")
+            assert actual == expected, (actual, expected)
+            snapshots.append(expected)
+        first, replaced, default = snapshots
+        assert first != replaced and first["scanned"] == 4 and default["scanned"] == 2
+        assert sum(len(d["sites"]) for d in first["drafts"] if d["path"] == paths[3]) == 2
+        assert {d["path"] for d in default["drafts"]} == set(paths[2:])
+        assert all(len(d["sites"]) == 1 for d in default["drafts"])
+
+anyio.run(compare)
+PY
 test_summary

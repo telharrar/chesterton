@@ -77,25 +77,25 @@ def scannable(root: str, rel: str, config) -> "str | None":
         return None
     if anchors.is_scan_excluded(rel, config.scan_exclude):  # ADR-0255
         return None
-    return langset_mod.langset_for_path(rel, root, config.langset) or None
+    return langset_mod.langset_for_path(rel, root, config.langset, config.languages) or None
 
 
 def drafts_for(root: str, rel: str, text: str, rules, langset: str, records,
-               only_lines=None) -> list:
+               only_lines=None, tables=langset_mod.DEFAULTS) -> list:
     """Group the unmarked sites in ``text`` by enclosing function, one Draft
     each, in file order. ``only_lines`` keeps the sites whose line is in it.
     ``records`` are the live records on ``rel``: one naming the same function
     is listed as ``covering``, so the reader marks the line rather than writes
     a second record for a function that already has one.
     """
-    sites = langset_mod.scan_text(text, rules, rel, langset=langset)
+    sites = langset_mod.scan_text(text, rules, rel, langset=langset, tables=tables)
     if only_lines is not None:
         sites = [s for s in sites if s.line_no in only_lines]
     if not sites:
         return []
     owners = anchors.enclosing_symbols(os.path.join(root, rel),
                                        [s.line_no for s in sites]) or {}
-    comment = (langset_mod.LINE_COMMENT.get(langset) or ("#",))[0]
+    comment = (tables.comments.get(langset) or ("#",))[0]
     groups: dict = {}
     for site in sites:
         groups.setdefault(owners.get(site.line_no), []).append(site)

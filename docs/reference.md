@@ -176,6 +176,21 @@ for ever, so write a predicate that can come back both ways. And under `pipefail
 here, `git log --format=%h -- <a file with history> | grep -q .` exits 141, which reads
 `UNEVALUABLE`; `test -n "$(...)"` has neither problem.
 
+Check execution requires POSIX process groups. Other platforms return
+`UNEVALUABLE`. The timeout stops the check’s group, including children that
+remain in it. A check that creates a separate session can outlive that group.
+The runner retains the last 16 KiB of combined output and reports up to five
+lines, replacing invalid UTF-8 bytes. The same limits apply on timeout.
+
+For a suite that returns 0 on success and 1 on assertion failure, reverse only
+those two exit codes. Preserve errors such as exit 2. Shell negation turns
+every failure into a reopening signal.
+
+**Sharing a measurement.** `reg verify --all --reuse-identical` runs each identical
+command once in this invocation, even with multiple workers. Every selected record
+receives its own result and history entry. Use it only when one measurement answers
+every occurrence. By default each check runs separately.
+
 **Running them faster, and knowing what changed.** `-j N` (or `verify_jobs: N` in `.reg/config`)
 runs N checks at once; each is still echoed before it starts — as `<ID>  $ <check>`, since lines
 from different checks now interleave — and keeps its own timeout, and `--json` lists results in

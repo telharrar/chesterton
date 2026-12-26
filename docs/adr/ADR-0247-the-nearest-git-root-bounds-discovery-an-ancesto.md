@@ -5,13 +5,13 @@ title: The nearest git root bounds discovery; an ancestor registry never capture
 disposition: accepted
 reason: "find_repo_root preferred an ancestor .reg/config and kept .git only as a whole-ascent fallback, so a checkout nested inside a repo that has a registry was captured by it: a record written in the child was allocated from the parent's counter and filed in the parent's directory, anchoring a path the parent does not contain."
 reopen_when: The upward walk passes a git root that has no .reg/config.
-check: "! bash tests/test_reg_paths.sh 2>&1 | grep 'nested:' >/dev/null"
+check: "bash tests/check-suite.sh tests/test_reg_paths.sh nested:"
 affects:
   - reglib/store.py
   - reg.py
   - .reg/config
 created: 2026-09-10
-updated: 2026-11-22
+updated: 2026-12-26
 ---
 
 The walk returns the first directory, from the start upward, holding either `.reg/config` or a

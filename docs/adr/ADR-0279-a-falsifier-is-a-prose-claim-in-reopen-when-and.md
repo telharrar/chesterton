@@ -13,6 +13,9 @@ affects:
   - skills/reg-curate-docs/SKILL.md
   - skills/reg-curate-docs/file-contracts.md
   - skills/decision-registry/SKILL.md
+  - tests/check-suite.sh
+  - tests/test_reg_verify.sh
+  - tests/_skill_examples.py
 created: 2026-09-15
 updated: 2026-12-26
 ---
@@ -35,7 +38,6 @@ allow-list.
 Four outcomes: NO-CHECK, HOLDS, REOPEN and UNEVALUABLE map onto exit 0, 5 and 4, so "could not
 measure" never reads as "holds". REOPEN is 5, not 3, because 3 is every command's "no repository".
 
-Rejected: running checks from lint or pre-commit (repository-supplied commands on every commit; a
-slow or networked check becomes a blocked commit); inventing prose for a bare command during
-migration (words nobody wrote in the field the hook delivers). Those records get "The check exits
-0." and a human sharpens them.
+Migration uses "The check exits 0." for a bare command until a human supplies the claim.
+
+The suite adapter reverses only exit 0 and 1. Shell negation also turns missing scripts and usage errors into reopening evidence. MCP verification requires a working SDK so a skipped session cannot establish a result.

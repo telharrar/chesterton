@@ -5,10 +5,11 @@ title: verify keeps its last outcome per record in the clone's git dir, never in
 disposition: accepted
 reason: "History is per-clone state: which checks reopened in this clone, when. In the tree it would need a gitignore every adopter must add, or it gets committed and every weekly run is a diff. The git common dir is per clone, shared by worktrees, and outside every commit. Outside git no history is kept, and the run says so."
 reopen_when: A consumer needs verify history shared across clones or machines -- a CI job comparing with the previous CI run -- which a per-clone file cannot give.
-check: "! bash tests/test_reg_verify.sh >/dev/null 2>&1"
+check: bash tests/check-suite.sh tests/test_reg_verify.sh
 affects:
   - reglib/verify.py
 created: 2026-09-24
+updated: 2026-12-26
 ---
 
 TODO-0437 left the location open, and said that whether the history is

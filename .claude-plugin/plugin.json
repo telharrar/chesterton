@@ -1,6 +1,6 @@
 {
   "name": "chesterton",
-  "version": "0.27.16",
+  "version": "0.28.0",
   "description": "Injects the decision-registry records governing a file when Claude edits it or a prompt names it, and ships the decision-registry and reg-curate-docs skills.",
   "author": {
     "name": "telharrar",

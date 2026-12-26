@@ -12,7 +12,7 @@
 #     surprise this tool exists to refuse, so an un-configured repo PRINTS the
 #     commands and names the key -- it never runs them and it is never silent.
 #   * four outcomes over three exit codes. "could not measure" (4), "measured
-#     and it holds" (0) and "it has reopened" (3) must never share a code, or a
+#     and it holds" (0) and "it has reopened" (5) must never share a code, or a
 #     caller reading `$?` cannot tell a broken check from a healthy one.
 #     NO-CHECK moves nothing: most records are prose and that is expected.
 #   * exit >= 2, a timeout and a missing script are all UNEVALUABLE. An exit 2
@@ -417,4 +417,70 @@ assert "reglib.verify" in sys.modules, "sys.modules cannot see the import this p
 PL="$(python3 -c 'import json,sys; print(json.dumps({"hook_event_name":"PostToolUse","cwd":sys.argv[1],"tool_input":{"file_path":sys.argv[1]+"/f"}}))' "$V")"
 expect_pass "reg lint and reg hook load verify nowhere; reg verify does" \
     python3 -B -c "$PROBE" "$REPO_ROOT" "$V" "$PL"
+printf '\n=== process lifetime, output limits and identical checks ===\n'
+B="$(new_repo)"
+touch "$B/f"
+printf 'verify: enabled\n' >> "$B/.reg/config"
+mk_check "$B" "Child" "bash -c 'touch started; sleep 1; touch survived' & wait"
+mk_check "$B" "Invalid bytes" "printf '\\377'; exit 1"
+mk_check "$B" "Long line" "head -c 4194304 /dev/zero | tr '\\0' x; echo END; exit 1"
+mk_check "$B" "Noisy timeout" "head -c 131072 /dev/zero | tr '\\0' x; echo END; sleep 5"
+mk_check "$B" "Later" "exit 2"
+OUT="$(python3 -B "$REG_CLI" --root "$B" verify ADR-0001 --timeout 0.4 2>&1)"; RC=$?
+expect_eq "the sleeping child times out" 4 "$RC"
+expect_pass "the child started before the timeout" test -e "$B/started"
+sleep 1
+expect_fail "a timed-out descendant cannot finish its work" test -e "$B/survived"
+python3 -B "$REG_CLI" --root "$B" verify ADR-0002 ADR-0003 ADR-0004 ADR-0005 \
+    --timeout 1 --json -j 2 > "$B/results"
+expect_eq "bad bytes do not interrupt later measurements" 4 "$?"
+expect_pass "replacement decoding, bounded tails on completion and timeout" \
+    python3 -c 'import json,sys
+a,b,c,d=json.load(open(sys.argv[1]))
+assert a["outcome"]=="HOLDS" and "\ufffd" in a["output"]
+assert b["outcome"]=="HOLDS" and c["exit"]=="timeout" and d["exit"]==2
+for r in (b,c):
+    assert r["output"].endswith("END") and len(r["output"]) < 17000' "$B/results"
+for name in First Second; do mk_check "$B" "$name" 'echo ran >> log; exit 1'; done
+for jobs in 1 2; do
+    : > "$B/log"
+    python3 -B "$REG_CLI" --root "$B" verify ADR-0006 ADR-0007 -j "$jobs" >/dev/null
+    expect_eq "default independently runs both checks ($jobs)" 2 "$(grep -c ran "$B/log")"
+    : > "$B/log"
+    OUT="$(python3 -B "$REG_CLI" --root "$B" verify ADR-0006 ADR-0007 -j "$jobs" --reuse-identical --json)"
+    expect_eq "one execution with reuse ($jobs)" 1 "$(grep -c ran "$B/log")"
+    expect_pass "reuse retains both outcomes and history in order" python3 -c 'import json,sys
+rows=json.load(sys.stdin)
+assert [r["id"] for r in rows]==["ADR-0006","ADR-0007"]
+assert all(r["previous"]["outcome"]==r["outcome"]=="HOLDS" for r in rows)' <<<"$OUT"
+done
+# The shell can exit first while a child still holds the output pipe.
+mk_check "$B" "Inherited pipe" "(touch orphan-started; sleep 1; touch orphan-finished) & exit 0"
+python3 -B "$REG_CLI" --root "$B" verify ADR-0008 --timeout 0.4 >/dev/null
+expect_eq "inherited pipe still has a deadline" 4 "$?"
+expect_pass "the child holding the pipe started" test -e "$B/orphan-started"
+sleep 1
+expect_fail "timed-out pipe holder was stopped" test -e "$B/orphan-finished"
+
+printf '\n=== suite adapter preserves evaluation failures ===\n'
+adapter="$TEST_DIR/check-suite.sh"
+suite="$SANDBOX_ROOT/adapter.sh"
+for pair in 0:1 1:0 2:2 127:127; do
+    printf 'echo checked\nexit %s\n' "${pair%:*}" > "$suite"
+    bash "$adapter" "$suite" checked >/dev/null
+    expect_eq "suite exit ${pair%:*}" "${pair#*:}" "$?"
+done
+bash "$adapter" "$SANDBOX_ROOT/missing.sh" >/dev/null 2>&1
+expect_eq "missing suite cannot reopen" 2 "$?"
+printf 'echo checked\n' > "$suite"
+expect_pass "missing assertion reopens" bash "$adapter" "$suite" absent
+
+for invalid in 0 nan inf; do
+    python3 -B "$REG_CLI" --root "$B" verify ADR-0001 --timeout "$invalid" >/dev/null 2>&1
+    expect_eq "reject timeout $invalid" 2 "$?"
+done
+mkdir -p "$SANDBOX_ROOT/shim/mcp"
+printf 'raise ImportError("missing SDK")\n' > "$SANDBOX_ROOT/shim/mcp/__init__.py"
+PYTHONPATH="$SANDBOX_ROOT/shim" bash "$adapter" "$TEST_DIR/test_reg_mcp.sh" >/dev/null
+expect_eq "missing SDK cannot count as a successful MCP measurement" 2 "$?"
 test_summary

@@ -513,8 +513,8 @@ class Config:
                 self.notes.append(f"langset_shebang: {entry!r} is not '<interpreter>=<langset>'; ignored")
                 continue
             self.langset_shebang[needle] = name
-        langset_mod.apply_config(self.langset_ext, self.langset_comment,
-                                 self.langset_file, self.langset_shebang)
+        self.languages = langset_mod.apply_config(
+            self.langset_ext, self.langset_comment, self.langset_file, self.langset_shebang)
         self.marker_exclude: list[str] = _str_list("marker_exclude")
         # A written key REPLACES the default, as `marker_exclude` does: a repo
         # that lists its own exclusions restates the shipped ones, and `init`

@@ -5,13 +5,13 @@ title: The scan hook ignores an unusable REG_BIN and scans with whatever it find
 disposition: accepted
 reason: "REG_BIN naming a path that is not a file cannot be honoured, and the two hooks answer that differently on purpose: the lint hook exits 1 naming it, while this advisory pass keeps exit 0 and falls through to the sibling reg.py or a reg on PATH. What was hidden was the fall-through itself -- the output was byte-identical to an honoured override. One stderr line now names both."
 reopen_when: The scan hook grows a strict mode, or its findings start gating anything (a CI job failing on the count, a required review). At that point it is a gate, and a gate that silently swaps its CLI must block like the lint hook does.
-check: out=$(bash tests/test_reg_records_gate.sh 2>&1); rc=$?; ! { test "$rc" -eq 0 && grep -q 'missing REG_BIN' <<<"$out"; }
+check: "bash tests/check-suite.sh tests/test_reg_records_gate.sh 'missing REG_BIN'"
 affects:
   - hooks/pre-commit-reg-scan.sh
   - tests/test_reg_records.sh
   - tests/test_reg_records_gate.sh
 created: 2026-09-11
-updated: 2026-10-05
+updated: 2026-12-26
 ---
 
 ## What it hides

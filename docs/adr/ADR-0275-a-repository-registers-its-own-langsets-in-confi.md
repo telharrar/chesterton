@@ -4,7 +4,7 @@ kind: decision
 title: A repository registers its own langsets in config; reg ships no heuristics it has not measured
 disposition: accepted
 reason: "reg shipped three langsets and treated every other language as unscannable: no fallback scan, no tools block, and no way to map an extension to a name not already in code. A repository knows its own languages, so it registers them in its reg config -- langset_ext maps an extension, langset_comment the openers, a repo-local file the rules. reg still ships no heuristic it has not measured."
-reopen_when: Another caller loads different language mappings in one process, or a Go or Rust ruleset is measured on a real tree and earns shipping. TODO-0589 tracks the existing MCP case.
+reopen_when: One configuration affects another request, or a Go or Rust ruleset is measured on a real tree and earns shipping.
 affects:
   - reglib/langset.py
   - reglib/store.py
@@ -29,12 +29,8 @@ Rejected:
   unmeasured set would teach suppression after its first wrong finding.
 - **A nested mapping** (`langset_ext: {".go": "go"}`). The header parser has no nesting,
   deliberately, so records and config share one small grammar.
-- **Threading the tables through `langset_for_path`, `iter_code_lines`, `scan_text` and their
-  callers**: a wide signature change when all callers used one configuration. The MCP server now reloads configuration between requests (TODO-0589).
 
 **Consequences.** The `reg-scan` hook keeps `types_or: [python, shell, javascript]`; a consumer
 who registers a language must override it or still sees nothing.
 
-`apply_config` mutates module tables and never unregisters, so correctness rests on one langset
-configuration per process. Several `Config`s are fine (`lint --self-test` builds seven on
-defaults); a second with different langset keys inherits the first's.
+Each Config owns a snapshot of the shipped language mappings plus its overrides. Readers pass that snapshot through path selection, comment filtering and marker generation. A long-lived MCP server can reload a configuration after the user removes a mapping (TODO-0589).

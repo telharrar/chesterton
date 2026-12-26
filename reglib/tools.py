@@ -1110,7 +1110,7 @@ class Invocation:
 
 
 def extract_invocations(text: str, names, path: str = "",
-                        langset: str | None = None) -> list["Invocation"]:
+                        langset: str | None = None, tables=langset_mod.DEFAULTS) -> list["Invocation"]:
     """Lines that invoke one of `names`, with the long flags on them.
 
     Which lines are read is `langset.iter_code_lines`' answer; `langset` is
@@ -1122,7 +1122,7 @@ def extract_invocations(text: str, names, path: str = "",
     known = {n: re.compile(_CMD_POS + re.escape(n) + r"(?![A-Za-z0-9_.-])")
              for n in names}
     out: list[Invocation] = []
-    for line_no, line in langset_mod.iter_code_lines(text, langset):
+    for line_no, line in langset_mod.iter_code_lines(text, langset, tables):
         for name, rx in known.items():
             m = rx.search(line)
             if not m:
@@ -1305,7 +1305,7 @@ _DISCOVER_WORD = re.compile(_CMD_POS + r"([a-z][a-z0-9_.-]{1,30})(?![A-Za-z0-9_.
 
 
 def discover(root: str, paths, declared, trivial,
-             langset_fallback=None) -> dict[str, int]:
+             langset_fallback=None, tables=langset_mod.DEFAULTS) -> dict[str, int]:
     """Undeclared, non-trivial command words in `paths`. Returns name -> count.
 
     Heuristic by construction, so it proposes and never asserts. Every
@@ -1321,8 +1321,8 @@ def discover(root: str, paths, declared, trivial,
         except (OSError, UnicodeDecodeError):
             continue
         # Per file: the comment opener is a property of the LANGUAGE.
-        ls = langset_mod.langset_for_path(rel, root, langset_fallback)
-        for _line_no, line in langset_mod.iter_code_lines(text, ls):
+        ls = langset_mod.langset_for_path(rel, root, langset_fallback, tables)
+        for _line_no, line in langset_mod.iter_code_lines(text, ls, tables):
             for name in _DISCOVER_WORD.findall(line):
                 if name in declared or name in trivial:
                     continue

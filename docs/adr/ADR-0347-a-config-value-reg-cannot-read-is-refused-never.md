@@ -5,7 +5,7 @@ title: A config value reg cannot read is refused, never substituted
 disposition: accepted
 reason: "hook_budget: 8ooo silently reverted retrieval to 4000 and produced no note at all, so reg doctor printed 'every key understood' over lost tuning; a record_dirs or adr_dir typo made Store.load skip the directory and report '0 record(s), no findings' at exit 0. A number or a path reg substitutes on the author's behalf is a setting that reverted with nobody told."
 reopen_when: A written value of schema, record_dirs, adr_dir or one of the five int budgets is substituted rather than refused; or an ABSENT one of those keys stops taking its default; or `adr_dir:` written empty stops meaning "no ADR directory".
-check: "! bash tests/test_reg_schema.sh >/dev/null 2>&1"
+check: bash tests/check-suite.sh tests/test_reg_schema.sh
 affects:
   - reglib/store.py
   - tests/test_reg_schema.sh
@@ -15,7 +15,7 @@ affects:
   - .reg/config
   - tests/test_reg_records_gate.sh
 created: 2026-09-18
-updated: 2026-11-22
+updated: 2026-12-26
 ---
 
 ADR-0314's rule for `schema:`, extended to the five integer budgets, `record_dirs` and `adr_dir`.

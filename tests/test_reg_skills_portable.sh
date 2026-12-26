@@ -65,6 +65,9 @@ for skill in decision-registry reg-curate-docs; do
 done
 expect_eq "every skill meets the spec" "" "$(grep -v ': ok$' <<<"$spec")"
 
+expect_pass "skill commands and disposition tables match the CLI" \
+    python3 -B "$TEST_DIR/_skill_examples.py"
+
 printf "Hermes Agent's own checks\n"
 if ! command -v hermes >/dev/null 2>&1 || [[ -n "${REG_TEST_NO_HERMES-}" ]]; then
     printf 'SKIP hermes is not on PATH; the spec checks above still ran\n'

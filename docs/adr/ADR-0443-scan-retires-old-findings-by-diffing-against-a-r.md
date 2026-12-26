@@ -5,13 +5,13 @@ title: Scan retires old findings by diffing against a ref, not a stored baseline
 disposition: accepted
 reason: A stored scan baseline would be a 3,400-line committed file here, churned by every edit that moves a line. git already knows which lines a change added, so scan --diff REF asks it and counts what it held back. Lint warnings get .reg/lint-acks instead, because they are about records and have no line to diff.
 reopen_when: A consumer needs old scan sites retired without git, or a --diff run is found reporting a site on a line the change did not add.
-check: "! bash tests/test_reg_findings.sh >/dev/null 2>&1"
+check: bash tests/check-suite.sh tests/test_reg_findings.sh
 affects:
   - reg.py
   - hooks/pre-commit-reg-scan.sh
   - reglib/lint.py
 created: 2026-09-24
-updated: 2026-11-22
+updated: 2026-12-26
 ---
 
 Advisory findings needed a state between "present" and "fixed". Two mechanisms, split by what each

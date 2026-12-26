@@ -5,7 +5,7 @@ title: Scanning and anchoring ask different questions of the skip list
 disposition: accepted
 reason: "SKIP_DIRS holds .reg and path_is_skipped answered one question for both scanning and anchoring, so excluded-anchor -- a BLOCKING lint error -- refused 'affects: .reg/config' and query --file .reg/config returned nothing. The argument for a skip_dirs entry could only be filed where it does not govern. norm_rel's docstring had promised otherwise all along."
 reopen_when: A third path joins ANCHORABLE_IN_SKIPPED, or a config key starts subtracting from the built-in list.
-check: out=$(bash tests/test_reg_records.sh 2>&1); rc=$?; ! { test "$rc" -eq 0 && grep -q 'un-anchorable' <<<"$out"; }
+check: bash tests/check-suite.sh tests/test_reg_records.sh un-anchorable
 affects:
   - reglib/anchors.py
   - .reg/config
@@ -13,7 +13,7 @@ affects:
   - reglib/store.py
   - skills/decision-registry/SCHEMA.md
 created: 2026-09-11
-updated: 2026-11-22
+updated: 2026-12-26
 ---
 
 `path_is_skipped` and `skipped_dir_in_path` take `for_anchor`, with no default that covers both

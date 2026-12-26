@@ -5,12 +5,12 @@ title: Workflows run external actions pinned to a full commit sha, with the rele
 disposition: accepted
 reason: "A tag or branch on another repository can move to new code with no change here, and the publish job runs whatever its uses: resolves to while it may upload to PyPI. A sha cannot move. The # vX.Y.Z comment is what a reader and an update PR read. No job pushes, so no checkout needs the token in .git/config."
 reopen_when: The repository's sha_pinning_required setting is turned off, GitHub's own check comes to cover the release comment and checkout credentials, or a workflow job has to push with the checkout's token.
-check: "! bash tests/test_reg_workflows.sh"
+check: bash tests/check-suite.sh tests/test_reg_workflows.sh
 affects:
   - .github/workflows/*.yml
   - tests/test_reg_workflows.sh
 created: 2026-12-13
-updated: 2026-12-15
+updated: 2026-12-26
 ---
 
 Each pin is the commit the workflow already resolved to on 2026-12-13, so pinning changed no tool version: checkout v7 = v7.0.1, setup-python v7 = v7.1.0, setup-uv v10.2.0, gh-action-pypi-publish release/v1 = v1.14.3. Each commit was read back through the API as a commit (not an annotated tag object) and shows as verified.

@@ -40,7 +40,7 @@ import sys
 #: wrong staleness signal, and a wrong one is worse than none. Every change
 #: ships as its own release (ADR-0489): bump the patch level with it and tag
 #: the commit; tests/test_reg_version_refs.sh keeps the docs' tags in step.
-__version__ = "0.27.16"
+__version__ = "0.28.0"
 
 #: This file's own directory: reg's root, holding reglib/, hooks/ and bench/.
 _HERE = os.path.dirname(os.path.realpath(__file__))
@@ -2946,7 +2946,7 @@ def _inspect_targets(root: str, given_paths, skip_dirs,
 # tool flags -- Class 2 over the invocations, advisory and never blocking
 # ---------------------------------------------------------------------------
 
-def _tool_flag_findings(root, specs, paths, langset_fallback=None, added=None):
+def _tool_flag_findings(root, specs, paths, language_config=None, added=None):
     """Returns (findings, gaps, uncaptured).
 
     `findings` is [(Invocation, unknown_flag, suggestion)]. `gaps` is
@@ -2980,6 +2980,8 @@ def _tool_flag_findings(root, specs, paths, langset_fallback=None, added=None):
     out = []
     gaps = []
     uncaptured = []
+    tables = language_config.languages if language_config else langset_mod.DEFAULTS
+    fallback = language_config.langset if language_config else None
     for rel in paths:
         full = os.path.join(root, rel)
         try:
@@ -2987,8 +2989,8 @@ def _tool_flag_findings(root, specs, paths, langset_fallback=None, added=None):
                 text = fh.read()
         except (OSError, UnicodeDecodeError):
             continue
-        ls = langset_mod.langset_for_path(rel, root, langset_fallback)
-        for inv in tools_mod.extract_invocations(text, names, rel, ls):
+        ls = langset_mod.langset_for_path(rel, root, fallback, tables)
+        for inv in tools_mod.extract_invocations(text, names, rel, ls, tables):
             # Under `scan --diff`, all three channels describe the diff alone.
             if not _is_added(added, rel, inv.line_no):
                 continue
@@ -3143,11 +3145,11 @@ def cmd_tool_flags(args) -> int:
 
     # `Config.load`, not `Store(root).load()`: three config keys, no records.
     try:
-        _cfg = store_mod.Config.load(root)
-        skip_dirs, langset_fallback = _cfg.skip_dirs, _cfg.langset
-        scan_exclude = _cfg.scan_exclude
+        language_config = store_mod.Config.load(root)
+        skip_dirs = language_config.skip_dirs
+        scan_exclude = language_config.scan_exclude
     except OSError:
-        skip_dirs, langset_fallback, scan_exclude = [], None, []
+        skip_dirs, language_config, scan_exclude = [], None, []
 
     # Skipped directories are refused even when named (ADR-0102), in the
     # resolver `scan` and `tool discover` share.
@@ -3156,7 +3158,7 @@ def cmd_tool_flags(args) -> int:
     targets = [rel for rel in resolved if not _is_capture_path(rel)]
     tail = f", {skipped} skipped" if skipped else ""
 
-    result = _tool_flag_findings(root, specs, targets, langset_fallback)
+    result = _tool_flag_findings(root, specs, targets, language_config)
     found = _render_tool_findings_text(result, args.quiet, report=(len(targets), tail))
     return 1 if (args.strict and found) else EXIT_OK
 
@@ -3216,7 +3218,7 @@ def cmd_tool_discover(args) -> int:
     targets = [rel for rel in resolved if not _is_capture_path(rel)]
 
     counts = tools_mod.discover(root, targets, declared, trivial,
-                                st.config.langset)
+                                st.config.langset, st.config.languages)
     counts = {n: c for n, c in counts.items() if c >= args.min_uses}
     # One PATH lookup per name, shared by the filter and the annotation.
     resolved = {n for n in counts if tools_mod.find_binary(n)}
@@ -3352,7 +3354,7 @@ def _is_added(added, rel: str, line_no: int) -> bool:
     return lines is None or line_no in lines
 
 
-def _scan_tool_pass(root: str, rels, langset_fallback=None, specs=None, errors=None,
+def _scan_tool_pass(root: str, rels, language_config=None, specs=None, errors=None,
                     added=None):
     """`reg scan`'s tool pass, computed: (findings, gaps, uncaptured), or None.
 
@@ -3384,7 +3386,7 @@ def _scan_tool_pass(root: str, rels, langset_fallback=None, specs=None, errors=N
     if not specs:
         return None
     targets = [rel for rel in rels if not _is_capture_path(rel)]
-    return _tool_flag_findings(root, specs, targets, langset_fallback, added)
+    return _tool_flag_findings(root, specs, targets, language_config, added)
 
 
 def cmd_scan(args) -> int:
@@ -3414,7 +3416,9 @@ def cmd_scan(args) -> int:
     # `.reg/config`'s langset:, and the ONE thing it decides -- see
     # langset_for_path. None when there is no store to ask, which is the same
     # state as before it meant anything.
-    langset_fallback = st.config.langset if st is not None else None
+    language_config = st.config if st is not None else None
+    tables = language_config.languages if language_config else langset_mod.DEFAULTS
+    fallback = language_config.langset if language_config else None
     # Loaded WITH the records, so the tool pass below reads the same manifest
     # snapshot this run already has. None means there was no store to ask, and
     # `_scan_tool_pass` reads `.reg/tools` itself in that case.
@@ -3452,7 +3456,7 @@ def cmd_scan(args) -> int:
         scan_targets = [rel for rel in scan_targets if rel in added]
     for rel in scan_targets:
         full = os.path.join(root, rel)
-        name = langset_mod.langset_for_path(rel, root, langset_fallback)
+        name = langset_mod.langset_for_path(rel, root, fallback, tables)
         if not name:
             continue
         if name not in cache:
@@ -3476,7 +3480,7 @@ def cmd_scan(args) -> int:
                 text = fh.read()
         except (OSError, UnicodeDecodeError):
             continue
-        found = langset_mod.scan_text(text, rules, rel, langset=name)
+        found = langset_mod.scan_text(text, rules, rel, langset=name, tables=tables)
         if added is not None:
             kept = [site for site in found if _is_added(added, rel, site.line_no)]
             withheld += len(found) - len(kept)
@@ -3489,7 +3493,7 @@ def cmd_scan(args) -> int:
     if args.json:
         import json
         tool_pass = _render_tool_findings_json(
-            _scan_tool_pass(root, scan_targets, langset_fallback,
+            _scan_tool_pass(root, scan_targets, language_config,
                             scan_specs, scan_tool_errors, added))
         by_rule: dict[str, int] = {}
         for site in sites:
@@ -3523,7 +3527,7 @@ def cmd_scan(args) -> int:
             print(f"reg scan: no {new_word}fallback-shaped sites{since} in "
                   f"{scanned} scanned file(s){skip_tail}{held}.")
         tool_hits = _render_tool_findings_text(
-            _scan_tool_pass(root, scan_targets, langset_fallback,
+            _scan_tool_pass(root, scan_targets, language_config,
                             scan_specs, scan_tool_errors, added), args.quiet)
         # --strict gates EVERY pass. A caller who wires `reg scan --strict`
         # and gets a gate over one of the things it reports has a fraction of
@@ -3559,7 +3563,7 @@ def cmd_scan(args) -> int:
     print("  Advisory only. A correct fallback is common; an unrecorded one is the risk.")
     print("  Record one with `reg new`, or mark the line `@reg <id>` to retire it here.")
     _render_tool_findings_text(
-        _scan_tool_pass(root, scan_targets, langset_fallback,
+        _scan_tool_pass(root, scan_targets, language_config,
                         scan_specs, scan_tool_errors, added), args.quiet)
     return 1 if args.strict else EXIT_OK
 
@@ -3616,7 +3620,7 @@ def _draft_missing(st, paths, added, who: str):
         if added is not None:
             only = {n for n in range(1, text.count("\n") + 2) if _is_added(added, rel, n)}
         drafts.extend(suggest_mod.drafts_for(root, rel, text, cache[name], name,
-                                             st.for_path(rel), only))
+                                             st.for_path(rel), only, st.config.languages))
     return drafts, scanned
 
 
@@ -3829,11 +3833,14 @@ def cmd_verify(args) -> int:
         print(f"reg verify: {note}", file=sys.stderr)
     timeout = args.timeout if args.timeout is not None else float(st.config.verify_timeout)
     jobs = args.jobs if args.jobs is not None else st.config.verify_jobs
+    if not 0 < timeout < float("inf"):
+        return _die("--timeout must be positive and finite", EXIT_USAGE)
     if jobs < 1:
         return _die("--jobs must be a positive whole number", EXIT_USAGE)
     return _verify().run(st, args.ids, all_=args.all, changed=args.changed,
                          print_only=args.print_only, timeout=timeout,
-                         as_json=args.json, jobs=jobs, history=not args.no_history)
+                         as_json=args.json, jobs=jobs, history=not args.no_history,
+                         reuse_identical=args.reuse_identical)
 
 
 def _print_budget_line(st, findings) -> None:
@@ -4197,7 +4204,7 @@ def _hook_suggest(payload: dict, root: str, rel: str, st, known: dict, state_fil
         text = fh.read()
     only = {n for a, b in spans for n in range(a, b + 1)}
     drafts = suggest_mod.drafts_for(root, rel, text, rules, langset,
-                                    st.for_path(rel), only)
+                                    st.for_path(rel), only, st.config.languages)
     key = _HOOK_SUGGEST_KEY + rel
     asked = set(known.get(key, "").split(",")) if state_file else set()
     fresh, tokens = [], set(asked)
@@ -5020,7 +5027,7 @@ def _hook_context(payload: dict, root: str, budget_arg: "int | None") -> str:
             # A file scan_exclude says is not code invokes nothing (ADR-0255).
             if anchors.is_scan_excluded(rel, st.config.scan_exclude):
                 continue
-            langset = langset_mod.langset_for_path(rel, root, st.config.langset)
+            langset = langset_mod.langset_for_path(rel, root, st.config.langset, st.config.languages)
             # No langset, no block: passed through, None reads EVERY line
             # as code, and a .md was reported as invoking jq from prose.
             if not langset:
@@ -5028,7 +5035,7 @@ def _hook_context(payload: dict, root: str, budget_arg: "int | None") -> str:
             try:
                 with open(os.path.join(root, rel), "r", encoding="utf-8") as fh:
                     invs = _tools().extract_invocations(
-                        fh.read(), names, rel, langset)
+                        fh.read(), names, rel, langset, st.config.languages)
             except Exception:  # noqa: BLE001 -- see below
                 # Wider than (OSError, UnicodeDecodeError) on purpose: a NUL
                 # or lone surrogate in the NAME raises outside that pair, and
@@ -5694,6 +5701,8 @@ def build_parser() -> argparse.ArgumentParser:
     pv.add_argument("-j", "--jobs", type=int, default=None, metavar="N",
                     help="run N checks at once, each echoed before it starts "
                          "(default: verify_jobs in .reg/config, else 1)")
+    pv.add_argument("--reuse-identical", action="store_true",
+                    help="run identical checks once per invocation when safe to share")
     pv.add_argument("--no-history", action="store_true",
                     help="neither compare with nor record this run; history lives "
                          "in the clone's git dir, never in the tree")

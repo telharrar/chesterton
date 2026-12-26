@@ -4,7 +4,7 @@ kind: decision
 title: The hook's tools loop catches Exception so one bad path costs one file
 disposition: accepted
 reopen_when: The except narrows again.
-check: out=$(bash tests/test_reg_tools_scan.sh 2>&1); rc=$?; ! { test "$rc" -eq 0 && grep -q 'does not swallow' <<<"$out"; }
+check: "bash tests/check-suite.sh tests/test_reg_tools_scan.sh 'does not swallow'"
 affects:
   - reg.py
   - tests/test_reg_tools.sh
@@ -12,7 +12,7 @@ affects:
 symbols:
   - reg.py::cmd_hook
 created: 2026-08-30
-updated: 2026-10-05
+updated: 2026-12-26
 ---
 
 Every other file read in this CLI catches `(OSError, UnicodeDecodeError)`, which is the right

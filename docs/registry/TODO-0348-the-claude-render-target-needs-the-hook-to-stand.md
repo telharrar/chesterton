@@ -5,14 +5,14 @@ title: The claude render target needs the hook to stand down per record
 disposition: done
 reason: "Closed 2026-09-24: on an Edit, which Claude Code refuses without a prior Read, the hook stands down for every record whose .claude/rules file is present and current, and names those ids in one line. Write, prompts and stale files get full delivery. Enabling claude is now a cost question each repository answers: rules files have no budget."
 reopen_when: The hook details a record on an Edit whose current rules file was loaded by the Read, or stands down for one it cannot show was loaded (ASMP-0446 carries the second).
-check: "! bash tests/test_reg_render.sh >/dev/null 2>&1"
+check: bash tests/check-suite.sh tests/test_reg_render.sh
 affects:
   - tests/test_reg_render.sh
   - reglib/render.py
   - reg.py
   - .reg/config
 created: 2026-09-19
-updated: 2026-11-22
+updated: 2026-12-26
 ---
 
 A bare `git clone` of this repository opened in Claude Code **with reg not installed** gets no

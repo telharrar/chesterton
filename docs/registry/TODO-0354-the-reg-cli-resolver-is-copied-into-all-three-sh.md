@@ -5,7 +5,7 @@ title: The reg CLI resolver is copied into all three shipped pre-commit hooks
 disposition: done
 reason: _reg_bin is byte-identical in pre-commit-reg-lint.sh, pre-commit-reg-scan.sh and pre-commit-reg-render.sh. What differs is only the policy when it FAILS -- lint blocks, scan shrugs, render blocks -- so the lookup order itself is one fact stored three times, and a change to it now has to be made three times or it is wrong somewhere.
 reopen_when: Someone replaces the copies with a shared sourced file, breaking a lone vendored hook, or a hook in hooks/ resolves the CLI other than through _reg_bin and so escapes the identity test.
-check: "! bash tests/test_reg_hook_resolver.sh >/dev/null 2>&1"
+check: bash tests/check-suite.sh tests/test_reg_hook_resolver.sh
 affects:
   - hooks/*.sh
   - tests/test_reg_hook_resolver.sh

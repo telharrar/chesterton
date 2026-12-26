@@ -5,11 +5,12 @@ title: The publish workflow builds in an unprivileged job and uploads in a secon
 disposition: accepted
 reason: "A build runs the repository's build backend and its build dependencies; with id-token: write in the same job, any of them could mint the token PyPI accepts. Split, the upload job checks out nothing and uploads only the two files build made in this run, after matching their names and sha256 digests."
 reopen_when: PyPI trusted publishing can no longer be bound to a job that has no checkout, a release has to come from a commit not on main, or an upload is found whose files differ from the digests its build job recorded.
-check: "! bash tests/test_reg_workflows.sh"
+check: bash tests/check-suite.sh tests/test_reg_workflows.sh
 affects:
   - .github/workflows/publish.yml
   - tests/test_reg_workflows.sh
 created: 2026-12-13
+updated: 2026-12-26
 ---
 
 Extends ADR-0569 (trusted publishing, no stored token), which still holds: the workflow file is still publish.yml and the upload job still deploys to the `pypi` environment, so the PyPI trusted publisher needs no change.

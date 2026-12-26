@@ -5,12 +5,12 @@ title: reg doctor reports, and info never moves the exit code
 disposition: accepted
 reason: "A doctor reports and never repairs; reg had none, so nothing answered whether render_targets was set, the budget baseline stale, or the retrieval hook crashing. Four severities, and info -- a deliberate configuration, a tool the local machine lacks -- must never move the exit code: a permanent rc=1 on a shipped default is how a check teaches you to stop reading it."
 reopen_when: A check that today reports info becomes something a repository must act on, so the info/warn split stops matching what a reader can do about the finding.
-check: "! bash tests/test_reg_doctor.sh >/dev/null 2>&1"
+check: bash tests/check-suite.sh tests/test_reg_doctor.sh
 affects:
   - reglib/doctor.py
   - tests/test_reg_doctor.sh
 created: 2026-09-18
-updated: 2026-11-22
+updated: 2026-12-26
 ---
 
 The severity split is the whole design. `warn` is drift one command clears: a stale baseline,

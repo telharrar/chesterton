@@ -408,7 +408,7 @@ def check_langset(store) -> Finding:
             # decides, absent from a census that otherwise looks complete.
             excluded += 1
             continue
-        name = langset_mod.langset_for_path(rel, root, cfg.langset)
+        name = langset_mod.langset_for_path(rel, root, cfg.langset, cfg.languages)
         if not name:
             unscanned += 1
             continue
@@ -417,7 +417,7 @@ def check_langset(store) -> Finding:
         # and nothing else -- decided this file. Reached only for an
         # extensionless path, so the extra shebang read is bounded by those.
         if (not os.path.splitext(rel)[1]
-                and langset_mod.langset_for_path(rel, root, None) is None):
+                and langset_mod.langset_for_path(rel, root, None, cfg.languages) is None):
             fallback_paths.append(rel)
 
     census = ", ".join(f"{n}: {c}" for n, c in sorted(counts.items())) or "none"

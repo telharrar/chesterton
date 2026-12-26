@@ -5,7 +5,7 @@ title: A record that names a symbol reaches an edit only when the edit touches t
 disposition: accepted
 reason: Every record on a file reached every edit of it, so an edit to one function of reg.py rotated through 41 records, most about other functions. Matching the edited lines against named symbols gives the records about the code changed. A wrong guess would make the hook quiet, which reads as no record applies, so anything it cannot place delivers the whole file.
 reopen_when: An edit inside a symbol a record names does not detail that record, or a narrowed-out record is missing from the output; or records are found naming one function while governing the whole file, so narrowing hides them from code they cover.
-check: "! bash tests/test_reg_hook_symbols.sh"
+check: bash tests/check-suite.sh tests/test_reg_hook_symbols.sh
 affects:
   - reglib/store.py
   - reglib/anchors.py
@@ -16,7 +16,7 @@ symbols:
   - reglib/anchors.py::symbol_ranges
   - reg.py::_hook_edit_spans
 created: 2026-11-22
-updated: 2026-11-22
+updated: 2026-12-26
 ---
 
 The edited lines are where an Edit's new_string sits in the file after the edit, every occurrence under replace_all. A symbol's lines come from Python's AST, first decorator to end_lineno, or for shell from the definition line to the line before the next definition, which errs wide. A record naming no symbol in the edited file is unaffected.

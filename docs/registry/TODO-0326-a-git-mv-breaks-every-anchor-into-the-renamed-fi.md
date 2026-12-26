@@ -5,13 +5,13 @@ title: A git mv breaks every anchor into the renamed file, and nothing repairs t
 disposition: done
 reason: "Closed 2026-09-24 by reg reanchor: it rewrites broken affects and symbols entries a rename gives exactly one resolving answer for, carries check commands along, and lists everything else. Lint names it when its dangling-anchor errors follow a rename git sees, so it fires without being remembered."
 reopen_when: A rename in this repo has its anchors repaired by hand because reanchor could not, or test_reg_reanchor.sh stops passing.
-check: "! bash tests/test_reg_reanchor.sh >/dev/null 2>&1"
+check: bash tests/check-suite.sh tests/test_reg_reanchor.sh
 affects:
   - reglib/reanchor.py
   - reg.py
   - tests/test_reg_reanchor.sh
 created: 2026-09-18
-updated: 2026-11-22
+updated: 2026-12-26
 ---
 
 Closed by `reg reanchor`. The command does the writing: it reads `git diff -M` against HEAD (or

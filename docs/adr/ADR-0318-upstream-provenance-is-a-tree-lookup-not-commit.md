@@ -5,12 +5,12 @@ title: Upstream provenance is a tree lookup, not commit archaeology
 disposition: accepted
 reason: "`renumber --collisions` picks the survivor by asking which twin is already pushed, and it read git history for the commit that added each file. That answered wrongly in both situations the tier exists for, so the lexical tie-break decided instead -- and on 2026-09-18 it proposed moving a record already on origin/main while keeping the unpushed twin."
 reopen_when: A record can be renamed without its number changing, so a path absent from upstream stops meaning the record is unpushed.
-check: "! bash tests/test_reg_identity.sh >/dev/null 2>&1"
+check: bash tests/check-suite.sh tests/test_reg_identity.sh
 affects:
   - reglib/renumber.py
   - tests/test_reg_identity.sh
 created: 2026-09-18
-updated: 2026-11-22
+updated: 2026-12-26
 ---
 
 `_choose` ranks survivors `on upstream` > older `created:` > lexically first,

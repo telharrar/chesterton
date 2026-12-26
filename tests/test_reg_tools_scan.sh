@@ -719,8 +719,8 @@ printf '\n=== only tool probe and capture run a declared tool ===\n'
 DRUN="$(new_repo)"
 fake_tool "$DRUN" marktool "marktool 3.1.0" "Usage: marktool [--input FILE]"
 use_sandbox_path "$DRUN"
-reg_q "$DRUN" tool add marktool
-reg_q "$DRUN" tool capture marktool
+expect_pass "never-run: setup tool add marktool" reg_q "$DRUN" tool add marktool
+expect_pass "never-run: setup tool capture marktool" reg_q "$DRUN" tool capture marktool
 expect_pass "never-run: the capture exists" test -d "$DRUN/docs/help/marktool/3.1.0"
 RAN="$SANDBOX_ROOT/marktool-ran"
 cat > "$DRUN/bin/marktool" <<EOF
@@ -730,32 +730,46 @@ case "\$1" in --version) echo 'marktool 3.1.0' ;; *) echo 'Usage: marktool [--in
 EOF
 chmod +x "$DRUN/bin/marktool"
 printf '#!/usr/bin/env bash\nmarktool --inptu x\n' > "$DRUN/src/run.sh"
-reg_q "$DRUN" new --kind decision --title 'run.sh calls marktool' --affects 'src/run.sh' \
+expect_pass "never-run: setup new --kind decision" reg_q "$DRUN" new --kind decision --title 'run.sh calls marktool' --affects 'src/run.sh' \
     --disposition accepted --reason r --reopen-when w
-reg_q "$DRUN" tool probe marktool
+expect_pass "never-run: setup tool probe marktool" reg_q "$DRUN" tool probe marktool
 expect_pass "never-run: the marker works -- probe, which may run the tool, left it" test -s "$RAN"
 rm -f "$RAN"
 
-expect_pass "never-run: lint completes" reg_q "$DRUN" lint
+# A failed invocation could leave the marker empty without reading the
+# manifest. Require both the command status and evidence from its output.
+read_pass() {
+    local expected="$1" out
+    shift
+    out="$(reg "$DRUN" "$@")" && [[ "$out" == *"$expected"* ]]
+}
+expect_fail "never-run: a rejected invocation fails the control" \
+    read_pass "" suggest --invalid-test-option src/run.sh
+expect_pass "never-run: lint completes" read_pass "no findings" lint
 expect_pass "never-run: lint also completes with warnings as errors" \
-    reg_q "$DRUN" lint --warnings-as-errors
-reg_q "$DRUN" query --file src/run.sh
-reg_q "$DRUN" query --open
-reg_q "$DRUN" scan src/run.sh
-reg_q "$DRUN" scan
-reg_q "$DRUN" suggest src/run.sh
-reg_q "$DRUN" doctor
-reg_q "$DRUN" tool list
-reg_q "$DRUN" tool show marktool
-reg_q "$DRUN" tool flags src/run.sh
-printf '{"hook_event_name":"PostToolUse","tool_input":{"file_path":"src/run.sh"}}' \
-    | python3 -B "$REG_CLI" --root "$DRUN" hook >/dev/null 2>&1
-printf '{"hook_event_name":"UserPromptSubmit","cwd":"%s","prompt":"fix src/run.sh"}' "$DRUN" \
-    | python3 -B "$REG_CLI" --root "$DRUN" hook >/dev/null 2>&1
-HOOK_NOW="$(printf '{"hook_event_name":"PostToolUse","tool_input":{"file_path":"src/run.sh"}}' \
-    | REG_HOOK_NO_DEDUP=1 python3 -B "$REG_CLI" --root "$DRUN" hook 2>&1)"
-expect_pass "never-run: the hook did read the tool, from its capture" \
-    grep -q 'docs/help/marktool/3.1.0' <<<"$HOOK_NOW"
+    read_pass "no findings" lint --warnings-as-errors
+expect_pass "never-run: query by file" read_pass "run.sh calls marktool" query --file src/run.sh
+expect_pass "never-run: open query" read_pass "no records" query --open
+expect_pass "never-run: file scan" read_pass "not in marktool help" scan src/run.sh
+expect_pass "never-run: repository scan" read_pass "not in marktool help" scan
+expect_pass "never-run: suggestions" read_pass "1 scanned file" suggest src/run.sh
+# Local integration warnings can change doctor's status. Check it against
+# the reported severity, and require the tools check to have run.
+DOCTOR="$(reg "$DRUN" doctor --json)"; RC=$?
+expect_pass "never-run: doctor ran its tool check" jq -e --argjson rc "$RC" \
+    '(.checks | any(.check == "tools")) and
+     ($rc == (if .severity == "warn" or .severity == "fail" then 1 else 0 end))' <<<"$DOCTOR"
+expect_pass "never-run: list" read_pass "marktool" tool list
+expect_pass "never-run: show" read_pass "docs/help/marktool/3.1.0" tool show marktool
+expect_pass "never-run: flags" read_pass "1 unknown flag" tool flags src/run.sh
+for event in PostToolUse UserPromptSubmit; do
+    payload="$(jq -cn --arg e "$event" --arg cwd "$DRUN" \
+        '{hook_event_name:$e,cwd:$cwd,tool_input:{file_path:"src/run.sh"},prompt:"fix src/run.sh"}')"
+    HOOK_NOW="$(REG_HOOK_NO_DEDUP=1 reg "$DRUN" hook <<<"$payload")"
+    expect_eq "never-run: $event hook completed" 0 "$?"
+    expect_pass "never-run: $event read the capture" \
+        grep -q 'docs/help/marktool/3.1.0' <<<"$HOOK_NOW"
+done
 expect_fail "never-run: lint, query, scan, suggest, doctor, the hook, tool list, show and flags ran nothing" \
     test -e "$RAN"
 if [[ -e "$RAN" ]]; then printf '      invoked as: %s\n' "$(paste -sd '|' "$RAN")"; fi

@@ -135,8 +135,9 @@ unresolvable and drop it.
    before deleting it.** If the tree is not a git repo at all, say so explicitly and
    let the human decide rather than assuming recoverability.
 2. **Preflight the registry.** If `.reg/` does not exist, this is a first run — see
-   *First run* below. If it does, take a baseline: `reg lint`, `reg query`, and run
-   the verification procedure in step 7.
+   *First run* below. If it does, run `reg lint` and save the inventory
+   from `reg query --json`. Follow step 7 once for a baseline. Keep the results for
+   the final comparison.
 3. **Inventory.** List every markdown file; assign each a tier. Triage with the greps
    below before opening anything. `reg doctor`'s `legacy-docs` line names the
    pre-registry documents and every ADR directory reg does not read yet.
@@ -152,7 +153,13 @@ unresolvable and drop it.
    with your environment and permissions. In a trusted repository with
    `verify: enabled`, run `reg verify --all` after reviewing the commands. Leave
    verification disabled where the owner has not opted in. Report checks that
-   were only printed.
+   were only printed. For stable, independent checks you can add `--reuse-identical`
+   to share one result per exact command within that invocation.
+
+   After harvesting, inspect changed commands again before running them. Use
+   `reg verify --changed HEAD` for uncommitted edits or name the affected IDs.
+   Include checks that depend on changed fixtures or scripts outside their anchors.
+   Repeat the full run only when the changes could affect the whole registry.
 
    Count the outcomes against the inventory from `reg query --json`. A check exits
    0 for `REOPEN` and 1 for `HOLDS`. Investigate each `REOPEN` and distinguish a

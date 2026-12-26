@@ -4,13 +4,13 @@ kind: decision
 title: docs/help is excluded from the whitespace fixers because a capture is verbatim
 disposition: accepted
 reopen_when: Either fixer stops excluding docs/help.
-check: out=$(bash tests/test_reg_tools.sh 2>&1); rc=$?; ! { test "$rc" -eq 0 && grep -q 'excluded from BOTH whitespace fixers' <<<"$out"; }
+check: "bash tests/check-suite.sh tests/test_reg_tools.sh 'excluded from BOTH whitespace fixers'"
 affects:
   - .pre-commit-config.yaml
   - reglib/tools.py
   - tests/test_reg_tools.sh
 created: 2026-08-30
-updated: 2026-11-22
+updated: 2026-12-26
 ---
 
 A capture is a verbatim record of what a foreign binary printed, and its sibling `meta` carries

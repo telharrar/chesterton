@@ -5,7 +5,7 @@ title: A version is two or more dotted numeric components, anywhere in the outpu
 disposition: accepted
 reason: It is what lets a tool that prints no version be reported as no-version-in-output rather than handed a number, and a sweep of 1776 binaries found no declared-tool shape it reads wrongly
 reopen_when: A declared tool prints a version that the first dotted run of its output does not contain, or one with no dot at all.
-check: out=$(bash tests/test_reg_tools_scan.sh 2>&1); rc=$?; ! { test "$rc" -eq 0 && grep -q 'the version regex carries no word boundaries' <<<"$out"; }
+check: "bash tests/check-suite.sh tests/test_reg_tools_scan.sh 'the version regex carries no word boundaries'"
 affects:
   - reglib/tools.py
   - tests/test_reg_tools.sh
@@ -13,7 +13,7 @@ affects:
 symbols:
   - reglib/tools.py::normalize_version
 created: 2026-08-30
-updated: 2026-11-22
+updated: 2026-12-26
 ---
 
 `_VERSION_RE` is `(\d+\.\d+(?:\.\d+)*)`: the first run of two-or-more dot-separated numeric

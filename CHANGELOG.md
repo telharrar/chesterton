@@ -9,6 +9,27 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-26
+
+### Added
+
+- `reg verify --reuse-identical` lets stable checks share one execution per
+  identical command within a run. Every record retains its result and history.
+  The default still runs each check separately.
+
+### Fixed
+
+- A timeout now stops the check’s POSIX process group. Verification keeps a
+  16 KiB output window per check, reports up to five lines even on timeout,
+  and replaces invalid UTF-8 bytes so the remaining checks can finish.
+- A running MCP server now picks up changed and removed language settings
+  on the next request.
+- Repository checks preserve suite errors and report unavailable MCP coverage
+  as unevaluable. Declared-tool tests now check whether each command succeeded
+  and produced the expected output.
+- The curation skill rechecks affected records after its baseline. Tests exercise
+  the documented commands and compare the disposition table with the CLI.
+
 ## [0.27.16] - 2026-12-26
 
 ### Fixed
@@ -1695,7 +1716,8 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.16...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.28.0...HEAD
+[0.28.0]: https://github.com/telharrar/chesterton/compare/v0.27.16...v0.28.0
 [0.27.16]: https://github.com/telharrar/chesterton/compare/v0.27.15...v0.27.16
 [0.27.15]: https://github.com/telharrar/chesterton/compare/v0.27.14...v0.27.15
 [0.27.14]: https://github.com/telharrar/chesterton/compare/v0.27.13...v0.27.14

@@ -3,9 +3,9 @@ id: ADR-0527
 kind: decision
 title: reg mcp serves the registry as four read-only MCP tools through the official SDK, an opt-in extra that only reg mcp imports
 disposition: accepted
-reason: An agent that runs no hooks (Cursor, Claude Desktop, Gemini CLI, opencode) got records only from rendered rules files; MCP lets it ask. The official SDK keeps the protocol right but is ~15 packages, so it is an extra and hooks, pre-commit and cron install nothing. The tools reuse read-only CLI commands in process. Shared state can outlive a request (TODO-0589).
-reopen_when: A tool diverges from its CLI command beyond the known mapping issue in TODO-0589, a client needs a write tool, or another command imports the SDK.
-check: "! bash tests/test_reg_mcp.sh"
+reason: An agent that runs no hooks (Cursor, Claude Desktop, Gemini CLI, opencode) got records only from rendered rules files; MCP lets it ask. The official SDK keeps the protocol right but is ~15 packages, so it is an extra and hooks, pre-commit and cron install nothing. The tools reuse read-only CLI commands in process. Language mappings belong to each request (TODO-0589).
+reopen_when: A tool diverges from its CLI command, a client needs a write tool, or another command imports the SDK.
+check: bash tests/check-suite.sh tests/test_reg_mcp.sh
 affects:
   - reglib/mcp_server.py
   - reg.py

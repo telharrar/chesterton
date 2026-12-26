@@ -5,12 +5,12 @@ title: Hook retrieval is open-first, live-risk-second, newest-first within each
 disposition: accepted
 reason: for_path sorted ascending by number, so the OLDEST record in a file was detailed first and the newest was whatever a spent budget dropped -- backwards for retrieval, where recency is the best single proxy for relevance to the edit being made. The order was never recorded, so nothing said whether ascending was a decision or an accident.
 reopen_when: for_path stops sorting newest-first within a tier.
-check: "! bash tests/test_reg_hook_budget.sh 2>&1 | grep 'newest first' >/dev/null"
+check: "bash tests/check-suite.sh tests/test_reg_hook_budget.sh 'newest first'"
 affects:
   - reglib/store.py
   - reg.py
 created: 2026-09-10
-updated: 2026-11-22
+updated: 2026-12-26
 ---
 
 `Store.for_path` sorts `(not is_open, not is_live_risk, -number)`: open, then
