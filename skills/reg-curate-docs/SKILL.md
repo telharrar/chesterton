@@ -90,7 +90,7 @@ about to build the second home this skill exists to remove.
 
 | Tier | Files | Deletion rule |
 |---|---|---|
-| **Records** | `docs/registry/*`, `docs/adr/*` | **Never deleted.** A record is retired by moving its `disposition` to `eliminated` / `done` / `wontfix`, keeping the investigation. Numbers are never reused. |
+| **Records** | `docs/registry/*`, `docs/adr/*` | Keep the investigation when closing a record. Use `reg supersede` for a replacement decision. Only `reg retire` can remove a settled record and reserve its number. |
 | **Permanent** | AGENTS.md/CLAUDE.md, PROJECT-LOG.md, CONTEXT.md, README.md | Never deleted. Curated — content moves in and out, the file stays. |
 | **Working** | `docs/specs/*`, `docs/plans/*` | Deleted when the work is done **and** its durable content has reached a record or a permanent file. |
 | **Disposable** | root scratch notes, session handoffs, completed refactor plans | Deleted on sight — after harvesting. |
@@ -98,7 +98,7 @@ about to build the second home this skill exists to remove.
 > **ADRs are records, not working-tier.** A pre-registry curation habit treats an ADR
 > as a document to prune once the decision is old. Under `reg` an `ADR` is a numbered
 > record on the same repo-wide counter as every other kind, and deleting one breaks
-> every `@reg <id>` marker pointing at it. Retire the *disposition*, never the file.
+> every `@reg <id>` marker pointing at it. Check `reg refs ID` before retirement. Never remove a record by hand.
 
 **A file's tier is decided by its role, never by its age.** A three-year-old `ASMP`
 record is permanent; yesterday's `NOTES.md` is disposable.
@@ -136,7 +136,7 @@ unresolvable and drop it.
    let the human decide rather than assuming recoverability.
 2. **Preflight the registry.** If `.reg/` does not exist, this is a first run — see
    *First run* below. If it does, take a baseline: `reg lint`, `reg query`, and run
-   every stored falsifier (step 7).
+   the verification procedure in step 7.
 3. **Inventory.** List every markdown file; assign each a tier. Triage with the greps
    below before opening anything. `reg doctor`'s `legacy-docs` line names the
    pre-registry documents and every ADR directory reg does not read yet.
@@ -144,40 +144,24 @@ unresolvable and drop it.
 5. **Harvest into records first.** For each durable fact, apply the anchor test and
    run `reg new`. Do this *before* deleting anything, as a separate reviewable step.
 6. **Route what is left** to a permanent file per the routing table.
-7. **Run every `reopen_when` predicate.** A curation pass is the best moment to catch
-   a record whose premise has expired.
+7. **Review every reopening condition.** Read `reopen_when` as prose. Never pass it
+   to a shell. Review claims against the code, tests and available evidence. Identify
+   any that need a live session, private settings or other evidence you lack.
 
-   **Read the value through `reg`, never with `sed`.** `reg` unescapes `\"` inside a
-   double-quoted scalar and `sed` does not, so a `sed` sweep `eval`s a *different
-   command* on every falsifier containing a quote. Those are usually `! grep -qF`
-   shaped, so the mangled pattern misses, the `!` inverts the miss, and the sweep
-   reports a **healthy record as expired** — a false alarm in the one direction that
-   teaches a reader to ignore the column. Measured on a 281-record register: four
-   false TRUEs against zero real ones, produced by the check written to prevent
-   exactly that.
+   Run `reg verify --print-only` to inspect the optional `check` commands. They run
+   with your environment and permissions. In a trusted repository with
+   `verify: enabled`, run `reg verify --all` after reviewing the commands. Leave
+   verification disabled where the owner has not opted in. Report checks that
+   were only printed.
 
-   ```bash
-   checked=0; fired=0
-   while IFS=$'\t' read -r id rw; do
-     checked=$((checked+1))
-     bash -c "$rw" >/dev/null 2>&1 && { fired=$((fired+1)); echo "TRUE ON ARRIVAL: $id :: $rw"; }
-   done < <(reg query --json | python3 -c "import json,sys; [print(r['id'], r['reopen_when'], sep='\t') for r in json.load(sys.stdin) if (r.get('reopen_when') or '') and not r['reopen_when'].startswith('manual:')]")
-   echo "checked=$checked fired=$fired"
-   ```
+   Count the outcomes against the inventory from `reg query --json`. A check exits
+   0 for `REOPEN` and 1 for `HOLDS`. Investigate each `REOPEN` and distinguish a
+   changed premise from a faulty check. Diagnose `UNEVALUABLE` separately. Review
+   `NO-CHECK` records manually. A passing check may cover only part of the claim.
 
-   **Never `eval` a prose falsifier.** A predicate that cannot be made runnable should
-   carry a marker the sweep skips — `manual:` above — because an English sentence run
-   as a shell command will happily execute a backtick or a `>`. The skip is not
-   politeness; it is the difference between a check and a hazard.
-
-   **`checked=` is the control, not decoration.** A sweep that ran nothing also prints
-   `fired=0`, and without the count the two are indistinguishable — the same defect as
-   a recomputation with no case that comes out non-zero. Prove it can fail before you
-   believe a clean result: append one record whose falsifier is `true` and confirm it
-   is named.
-
-   A predicate that fires is either a stale record or a bad falsifier. **Both need
-   fixing now** — a register whose column is routinely red trains readers to ignore it.
+   For a positive control, use a disposable test registry with a known `true`
+   check and confirm that its ID appears under `REOPEN`. Keep test records out
+   of the project registry.
 8. **Delete husks** with `git rm`, so removal is staged and reviewable.
 9. **Compact PROJECT-LOG.md**, then append one entry recording the curation pass.
 10. **Check every cross-reference resolves.** Deleting files breaks links in the ones
@@ -300,7 +284,7 @@ Full contract, including the foundation/frontier split and what never compacts a
 - Writing `--affects` you are not sure is true, to get a record to save
 - Reaching for a non-`rm` spelling after a deletion was blocked
 - About to delete an ADR because the decision is old
-- Finished the pass without running `reg lint` and the `reopen_when` predicates
+- Finished the pass without running `reg lint` and reviewing reopening conditions and checks
 - Finished with a BACKLOG.md longer than a screen — re-apply the anchor test
 - A dated, past-tense, or aspirational section on its way into AGENTS.md
 

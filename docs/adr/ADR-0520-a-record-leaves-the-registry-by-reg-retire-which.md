@@ -8,7 +8,10 @@ reopen_when: A tombstoned number is issued again, or adopters need a retired rec
 affects:
   - reglib/tombstones.py
   - reglib/store.py
+  - skills/reg-curate-docs/SKILL.md
+  - skills/reg-curate-docs/file-contracts.md
 created: 2026-11-22
+updated: 2026-12-26
 ---
 
 Rejected: an archive directory (keeps the grep noise, and records in subdirectories already trip wrong-dir) and never deleting (the screening of 2026-11-22 found 48 of 162 records with nothing left to guard).

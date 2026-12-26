@@ -3,7 +3,7 @@ id: TODO-0585
 kind: deferred
 title: No test pins that the hook for one file leaves out another file's records
 disposition: done
-reason: The hook's output reaches agent transcripts, so a record about an unrelated file there is disclosure. test_reg_paths.sh pins it for query --file, and the hook suites test narrowing within one file, but none asserts that file B's record is absent from a hook call about file A.
+reason: The hook suite checks edits, writes and prompts for unrelated record IDs, including in pointer lines. A matching edit proves the control finds the expected IDs.
 reopen_when: A hook call about one file names a record anchored only to another file.
 affects:
   - reg.py
@@ -12,7 +12,7 @@ symbols:
   - reg.py::cmd_hook
   - reg.py::_hook_paths
 created: 2026-12-14
-updated: 2026-12-15
+updated: 2026-12-26
 ---
 
 ## Closed 2026-12-15

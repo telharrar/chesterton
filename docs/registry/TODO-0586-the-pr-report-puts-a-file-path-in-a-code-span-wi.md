@@ -3,16 +3,14 @@ id: TODO-0586
 kind: deferred
 title: The PR report puts a file path in a code span without escaping it
 disposition: done
-reason: "report.py writes each governed file's heading as ### followed by the path in backticks, unescaped, while the deleted-file note escapes the same path with _cell. A path in a pull request is the author's to choose, so a backtick or < in it can break out of the span in the comment the action posts."
+reason: The report fences paths and symbols according to their longest backtick run. Tests cover hostile paths in headings and fallback lines, padding and line breaks.
 reopen_when: A file path or symbol from the change reaches the report inside a plain single-backtick span, or other pull-request text reaches it without _code or _cell.
 affects:
   - reglib/report.py
   - tests/test_reg_report.sh
 created: 2026-12-14
-updated: 2026-12-15
+updated: 2026-12-26
 ---
-
-Found mapping section 3 of the 2026-12-13 security brief to tests. tests/test_reg_report.sh:110 pins the escaping of a reason; titles go through the same _cell untested by name, and nothing tests a hostile path.
 
 ## Closed 2026-12-15
 

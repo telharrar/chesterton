@@ -4,7 +4,7 @@ kind: decision
 title: A prose citation resolves by exact id; only an @reg marker resolves by number
 disposition: accepted
 reason: A marker is followed by the tool, so the number is the identity and a re-kind must not break it. A citation is followed by a person, who reads `ADR-0176` and looks for an ADR. Resolving that by number lands them on an unrelated `ASMP-0176` and reports a prefix warning instead of the fact that the target does not exist. A citation also has the minted shape; `ADR-00` is a specimen, not a pointer.
-reopen_when: The check exits 0.
+reopen_when: A record changes prefix while keeping its number, or format_id stops padding numbers to at least four digits.
 check: git log --diff-filter=R --name-status --format= -- docs/adr docs/registry | awk 'NF==3{split($2,a,/-/);split($3,b,/-/);if(a[2]==b[2]&&a[1]!=b[1]){print;f=1}}END{exit !f}' || ! grep -q ':04d' reglib/record.py
 affects:
   - reglib/lint.py
@@ -13,7 +13,7 @@ symbols:
   - reglib/lint.py::_prose_refs
   - reglib/record.py::format_id
 created: 2026-09-08
-updated: 2026-11-22
+updated: 2026-12-26
 ---
 
 `dangling-marker` read only `@reg` markers, so a renumber that left a record's prose behind was

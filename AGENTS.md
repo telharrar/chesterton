@@ -8,6 +8,7 @@ Recorded decisions, fallbacks and assumptions, by the files they govern. Before 
 A new durable fact -- a decision, an assumption, a fallback, deferred work -- that can name the code it governs: record it with `reg new`, not in BACKLOG.md, TODO.md, DECISIONS.md or a notes file. Only a fact with nothing to anchor to belongs in a document.
 
 - `.claude-plugin/*.json`: ADR-0523
+- `.claude-plugin/plugin.json`: ADR-0489
 - `.claude/rules/reg/*.md`: ADR-0508
 - `.github/action-advisories.py`: ADR-0588
 - `.github/workflows/*.yml`: ADR-0576, ADR-0579, ADR-0580
@@ -15,14 +16,14 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 - `.github/workflows/ci.yml`: ADR-0528
 - `.github/workflows/publish.yml`: ADR-0569, ADR-0577, ADR-0578
 - `.pre-commit-config.yaml`: ADR-0106, ADR-0272, ADR-0575
-- `.pre-commit-hooks.yaml`: ADR-0272, ADR-0352, ADR-0425
+- `.pre-commit-hooks.yaml`: ADR-0272, ADR-0352, ADR-0425, ADR-0489
 - `.reg/config`: ADR-0102, ADR-0149, ADR-0247, ADR-0251, ADR-0255, ADR-0314, ADR-0347, ADR-0352, ADR-0464, ADR-0469, ADR-0508
 - `AGENTS.md`: ADR-0489, ADR-0508, ADR-0563
 - `CHANGELOG.md`: ADR-0489, ADR-0562, ADR-0563
 - `CONTRIBUTING.md`: ADR-0528
 - `LICENSE`: ADR-0477
 - `NOTICE`: ADR-0477
-- `README.md`: ADR-0477, ADR-0486, ADR-0491, ADR-0528, ADR-0568, ADR-0574
+- `README.md`: ADR-0477, ADR-0486, ADR-0489, ADR-0491, ADR-0528, ADR-0568, ADR-0574
 - `action.yml`: ADR-0529
 - `bench/**`: ADR-0278
 - `bench/PREREGISTRATION.md`: ADR-0277, ADR-0485, ADR-0531, ADR-0550, ADR-0562, ADR-0574, ASMP-0552, ASMP-0553, ASMP-0554
@@ -59,24 +60,25 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 - `reglib/harness/codex.py`: ADR-0544, FLBK-0534
 - `reglib/hook_agy.py`: ADR-0564
 - `reglib/importer.py`: ADR-0269
-- `reglib/langset.py`: ADR-0275, ADR-0486
+- `reglib/langset.py`: ADR-0275, ADR-0486, TODO-0589
 - `reglib/lint.py`: ADR-0102, ADR-0226, ADR-0246, ADR-0250, ADR-0251, ADR-0269, ADR-0270, ADR-0276, ADR-0279, ADR-0443, ADR-0456, ADR-0479, ASMP-0307
-- `reglib/mcp_server.py`: ADR-0527
+- `reglib/mcp_server.py`: ADR-0527, TODO-0589
 - `reglib/record.py`: ADR-0226, ADR-0279, ADR-0478, ADR-0479, ADR-0522
 - `reglib/render.py`: ADR-0274, ADR-0494, ASMP-0446
 - `reglib/renumber.py`: ADR-0272, ADR-0318
 - `reglib/report.py`: ADR-0529, ADR-0532, ADR-0556
 - `reglib/setup.py`: ADR-0491, ADR-0501, ADR-0504, ADR-0516, ADR-0564, ADR-0565, ADR-0566, ADR-0567, FLBK-0517, TODO-0570, TODO-0571
 - `reglib/shipped.py`: ADR-0486, ADR-0568
-- `reglib/store.py`: ADR-0102, ADR-0149, ADR-0234, ADR-0246, ADR-0247, ADR-0248, ADR-0251, ADR-0255, ADR-0270, ADR-0272, ADR-0275, ADR-0278, ADR-0314, ADR-0347, ADR-0469, ADR-0470, ADR-0518, ADR-0519, ADR-0520, ADR-0524, ASMP-0256, ASMP-0305, FLBK-0304
+- `reglib/store.py`: ADR-0102, ADR-0149, ADR-0234, ADR-0246, ADR-0247, ADR-0248, ADR-0251, ADR-0255, ADR-0270, ADR-0272, ADR-0275, ADR-0278, ADR-0314, ADR-0347, ADR-0469, ADR-0470, ADR-0518, ADR-0519, ADR-0520, ADR-0524, ASMP-0256, ASMP-0305, FLBK-0304, TODO-0589
 - `reglib/suggest.py`: ADR-0525
 - `reglib/tombstones.py`: ADR-0520
 - `reglib/tools.py`: ADR-0106, ADR-0107, ADR-0117, ADR-0147, ADR-0149, ADR-0270, ADR-0456, ADR-0457, ADR-0458, ADR-0459, ADR-0464, ADR-0467, ADR-0486, ADR-0496, ADR-0497, ADR-0498, ADR-0506, ASMP-0108, ASMP-0113, ASMP-0118, ASMP-0481, ASMP-0521, CONS-0109, FLBK-0121
 - `reglib/verify.py`: ADR-0279, ADR-0444
 - `skills/decision-registry/SCHEMA.md`: ADR-0102, ADR-0251, ADR-0255, ADR-0347
-- `skills/decision-registry/SKILL.md`: ADR-0102, ADR-0522, ADR-0530
+- `skills/decision-registry/SKILL.md`: ADR-0102, ADR-0279, ADR-0522, ADR-0530
 - `skills/decision-registry/TOOLS.md`: ADR-0506
-- `skills/reg-curate-docs/SKILL.md`: ADR-0530, ASMP-0303
+- `skills/reg-curate-docs/SKILL.md`: ADR-0279, ADR-0520, ADR-0530
+- `skills/reg-curate-docs/file-contracts.md`: ADR-0279, ADR-0520
 - `tests/_fake_openai.py`: ADR-0547, ADR-0566
 - `tests/_hermes_skill_check.py`: ADR-0530
 - `tests/_mcp_client.py`: ADR-0527
@@ -96,7 +98,7 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 - `tests/test_reg_hook_budget.sh`: ADR-0512
 - `tests/test_reg_hook_symbols.sh`: ADR-0524
 - `tests/test_reg_identity.sh`: ADR-0318
-- `tests/test_reg_mcp.sh`: ADR-0527
+- `tests/test_reg_mcp.sh`: ADR-0527, TODO-0589
 - `tests/test_reg_minimax.sh`: ADR-0567, TODO-0571
 - `tests/test_reg_pi.sh`: ADR-0566
 - `tests/test_reg_pipe.sh`: ADR-0512, ASMP-0303
@@ -133,7 +135,7 @@ Every change is its own release (ADR-0489). Commit straight to `main`, never on 
 
 1. Bump the patch level of `__version__` in `reg.py`. Bump the minor level instead for a change in what reg does that a user has to learn.
 2. Add a `## [X.Y.Z] - <date>` section to `CHANGELOG.md`, and its link reference at the bottom. Move the `[Unreleased]` compare link to the new tag.
-3. Move every `vX.Y.Z` in `README.md` (the pre-commit `rev:`, the Action, the CI clone, the Status line) and in `.pre-commit-hooks.yaml`. `tests/test_reg_version_refs.sh` fails until they all agree.
+3. Move every `vX.Y.Z` in `README.md` (the pre-commit `rev:`, the Action, the CI clone, the Status line) and in `.pre-commit-hooks.yaml`. Set `version` in `.claude-plugin/plugin.json` to the same number without the leading `v`. `tests/test_reg_version_refs.sh` fails until they all agree.
 4. Commit as `<type>(<scope>): <summary>; Chesterton X.Y.Z`, then tag the commit on `main`: `git tag -a vX.Y.Z -m "Chesterton X.Y.Z"`.
 5. Push `main` and the tag, then publish the GitHub release with the version's CHANGELOG section as its notes:
 

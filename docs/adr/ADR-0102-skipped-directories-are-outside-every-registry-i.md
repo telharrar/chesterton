@@ -14,7 +14,7 @@ affects:
   - skills/decision-registry/SCHEMA.md
   - .reg/config
 created: 2026-08-29
-updated: 2026-09-27
+updated: 2026-12-26
 ---
 
 The built-in directory exclusions can be extended per repository with `skip_dirs` in
@@ -24,6 +24,6 @@ keeps generated, installed and vendored trees outside one coherent inspection bo
 fixing only the no-argument scan while pre-commit continues to pass those files explicitly.
 
 Built-in exclusions are always retained. Prefix matching is forbidden because it previously made
-`.git` also swallow `.github`. A record whose `affects` or `symbols` anchor explicitly enters a
+`.git` also swallow `.github`. ADR-0251 allows anchors on .reg/config and .reg/tools. Otherwise an anchor that enters a
 skipped directory is structurally invalid: lint reports `excluded-anchor` instead of accepting an
 anchor the registry has promised not to inspect.

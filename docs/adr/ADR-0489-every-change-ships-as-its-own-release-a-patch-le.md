@@ -10,8 +10,11 @@ affects:
   - CHANGELOG.md
   - tests/test_reg_version_refs.sh
   - AGENTS.md
+  - .claude-plugin/plugin.json
+  - README.md
+  - .pre-commit-hooks.yaml
 created: 2026-10-02
-updated: 2026-12-12
+updated: 2026-12-26
 ---
 
 The steps for a change, also listed in `AGENTS.md` so every agent session loads them:
@@ -22,7 +25,7 @@ The steps for a change, also listed in `AGENTS.md` so every agent session loads 
 2. Add a `## [X.Y.Z] - <date>` section to the CHANGELOG, plus its link reference at the bottom.
 3. Update the tags in the README. `tests/test_reg_version_refs.sh` fails until every `@v`,
    `--branch v` and `rev: v` in the README and `.pre-commit-hooks.yaml` matches, along with the
-   README's Status line and the CHANGELOG section.
+   README's Status line, the CHANGELOG section and the version in .claude-plugin/plugin.json (ADR-0523).
 4. Tag the commit `vX.Y.Z` once it is on `main`.
 5. Push `main` and the tag, then publish a GitHub release titled `Chesterton X.Y.Z` with the
    version's CHANGELOG section as its notes.

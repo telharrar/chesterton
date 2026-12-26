@@ -10,8 +10,11 @@ affects:
   - reglib/verify.py
   - reglib/record.py
   - reglib/lint.py
+  - skills/reg-curate-docs/SKILL.md
+  - skills/reg-curate-docs/file-contracts.md
+  - skills/decision-registry/SKILL.md
 created: 2026-09-15
-updated: 2026-11-22
+updated: 2026-12-26
 ---
 
 Measured over 164 falsifiers: 25 a bare command, 86 a sentence plus "Check with: <cmd>", the rest

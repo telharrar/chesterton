@@ -65,7 +65,7 @@ CHANGELOG, not in a record. `eliminated` is for a removed fallback someone is li
 reg new --kind fallback --title "Retry on transient EIO from the network filesystem" \
         --affects 'src/io/*.py' --disposition accepted \
         --reason "transient FS error, retry is the correct response" \
-        --reopen-when "grep -rn 'Errno 5' src/ | grep -q retry"
+        --reopen-when "A retry hides a persistent I/O failure after all attempts fail"
 ```
 
 Once a record does earn its place, never make writing it expensive. If you are unsure of the disposition, use `unreviewed` —
@@ -98,8 +98,8 @@ a replacement from scratch, `reg new --kind decision … --supersedes OLD` does 
 cites the record and its supersession chain -- the records whose prose goes stale with it.
 
 ```bash
-reg set TODO-0042 --disposition done --reopen-when "the cache grows unbounded again" \
-        --check 'test -d cache' --add-affects 'tests/test_cache.sh' \
+reg set TODO-0042 --disposition done --reopen-when "The cache pruning regression test fails" \
+        --check '! bash tests/test_cache.sh' --add-affects 'tests/test_cache.sh' \
         --append-body $'## Closed 2026-09-24\n\nPruned on every start; tests/test_cache.sh pins it.'
 ```
 
@@ -343,7 +343,8 @@ Two consequences worth knowing before you write any project document:
   provisioning a registry leaves the 180 kB guide untouched, you have added a retrieval
   layer and kept the thing it was meant to relieve. Extracting a record means deleting
   the prose it came from.
-- **A curation pass is the right moment to run every falsifier**, not just `reg lint`.
+- **A curation pass is the right moment to review each claim and run trusted checks
+  with `reg verify`**.
   A `reopen_when` that has quietly become true marks a record whose premise expired,
   and nothing else in the toolchain will tell you.
 

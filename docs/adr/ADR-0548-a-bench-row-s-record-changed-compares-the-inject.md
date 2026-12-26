@@ -3,14 +3,14 @@ id: ADR-0548
 kind: decision
 title: A bench row's record_changed compares the injected record with the setup commit and scans for a superseding record; any visible update counts
 disposition: accepted
-reason: "The hook text invites a model to follow a record or update it, and a hook-rule cell that changed the code and filed a superseding record was scored the same as a silent edit. Every visible update counts: an edit, a new disposition, a retirement, a deletion or a supersedes entry. The diff is against the setup commit's sha, not HEAD, so a model that commits its own update still counts."
-reopen_when: A sweep shows a record_changed row whose transcript made no change to the record (a false positive), or the hook text stops inviting an update.
+reason: The original hook presented following a record and updating it as equal choices. ADR-0574 now limits when to update. The benchmark still distinguishes visible changes from silent edits. It counts edits, retirements, deletions and supersessions against the setup commit so a model that commits its own update still counts.
+reopen_when: A sweep reports a record change with no corresponding edit or supersession, or the hook stops allowing updates even when a reopening condition holds.
 affects:
   - reglib/bench.py
 symbols:
   - reglib/bench.py::record_changed
 created: 2026-11-24
-updated: 2026-12-02
+updated: 2026-12-26
 ---
 
 - **Alternatives:**

@@ -4,12 +4,12 @@ kind: decision
 title: A repository registers its own langsets in config; reg ships no heuristics it has not measured
 disposition: accepted
 reason: "reg shipped three langsets and treated every other language as unscannable: no fallback scan, no tools block, and no way to map an extension to a name not already in code. A repository knows its own languages, so it registers them in its reg config -- langset_ext maps an extension, langset_comment the openers, a repo-local file the rules. reg still ships no heuristic it has not measured."
-reopen_when: "The `reg` CLI gains a long-lived mode -- a daemon, an MCP server, a batch over several roots -- or a second Config is built with different langset keys in one process: apply_config mutates the module tables from a constructor and never unregisters, so the second reading inherits the first. Also if a Go or Rust ruleset is measured on a real tree and earns shipping."
+reopen_when: Another caller loads different language mappings in one process, or a Go or Rust ruleset is measured on a real tree and earns shipping. TODO-0589 tracks the existing MCP case.
 affects:
   - reglib/langset.py
   - reglib/store.py
 created: 2026-09-12
-updated: 2026-11-22
+updated: 2026-12-26
 ---
 
 A Go or Rust repository used to get a zero-finding scan from a registry that looked installed. The barrier was `EXT_LANGSET`: nothing mapped `.go` to `go`, so a
@@ -30,7 +30,7 @@ Rejected:
 - **A nested mapping** (`langset_ext: {".go": "go"}`). The header parser has no nesting,
   deliberately, so records and config share one small grammar.
 - **Threading the tables through `langset_for_path`, `iter_code_lines`, `scan_text` and their
-  callers**: a wide signature change for re-entrancy nothing needs.
+  callers**: a wide signature change when all callers used one configuration. The MCP server now reloads configuration between requests (TODO-0589).
 
 **Consequences.** The `reg-scan` hook keeps `types_or: [python, shell, javascript]`; a consumer
 who registers a language must override it or still sees nothing.

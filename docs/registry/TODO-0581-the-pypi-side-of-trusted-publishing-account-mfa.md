@@ -3,12 +3,12 @@ id: TODO-0581
 kind: deferred
 title: The PyPI side of trusted publishing, account MFA and recovery have not been checked against this workflow
 disposition: done
-reason: Only the owner can see PyPI's settings. ADR-0569 states the trusted publisher as project chestertons-fence, repository telharrar/chesterton, workflow publish.yml, environment pypi; nothing here has read that back, nor whether an older publisher or token still exists.
+reason: The owner verified the sole trusted publisher, account MFA and recovery privately. The 0.27.5 upload used the split workflow and matched the build digests.
 reopen_when: The PyPI trusted publisher, the workflow file name or the pypi environment changes, a PyPI API token or second publisher is added, or PyPI account access changes hands.
 affects:
   - .github/workflows/publish.yml
 created: 2026-12-13
-updated: 2026-12-14
+updated: 2026-12-26
 ---
 
 ## Closed 2026-12-14

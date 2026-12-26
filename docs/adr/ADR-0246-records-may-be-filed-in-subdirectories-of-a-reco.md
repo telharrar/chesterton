@@ -3,12 +3,13 @@ id: ADR-0246
 kind: decision
 title: Records may be filed in subdirectories of a record dir; the filename, not the depth, carries the id
 disposition: accepted
+reopen_when: A nested record disappears from lookup or allocation, or lint begins accepting nested paths without a decision on the wrong-dir rule.
 affects:
   - reglib/store.py
   - reglib/lint.py
   - hooks/pre-commit-reg-lint.sh
 created: 2026-09-10
-updated: 2026-11-22
+updated: 2026-12-26
 ---
 
 `Store.load` listed each record directory with a flat `os.listdir`, so a record filed one level

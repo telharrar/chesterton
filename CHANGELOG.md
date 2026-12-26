@@ -9,6 +9,22 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.27.15] - 2026-12-26
+
+### Fixed
+
+- The curation skill now treats `reopen_when` as prose. Its old loop passed record
+  text to Bash. The skill now directs users to review commands before running
+  `reg verify` in a repository that has opted in.
+- Both registry skills now show how to separate a claim from its check. The
+  curation guide lists the dispositions available for each record kind.
+
+### Changed
+
+- The registry now links the verification and retirement decisions to the skills
+  they govern. Seven closed tasks explain what resolved them. TODO-0589 tracks
+  stale language mappings in a running MCP server.
+
 ## [0.27.14] - 2026-12-22
 
 ### Changed
@@ -1670,7 +1686,8 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.14...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.15...HEAD
+[0.27.15]: https://github.com/telharrar/chesterton/compare/v0.27.14...v0.27.15
 [0.27.14]: https://github.com/telharrar/chesterton/compare/v0.27.13...v0.27.14
 [0.27.13]: https://github.com/telharrar/chesterton/compare/v0.27.12...v0.27.13
 [0.27.12]: https://github.com/telharrar/chesterton/compare/v0.27.11...v0.27.12

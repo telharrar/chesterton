@@ -124,20 +124,22 @@ record is not.
 - **`--affects` is required.** That is the test that decides record-vs-document.
 - **`disposition` is required and has no default.** A register with a disposition
   column drives elimination; one with only a severity column drives accumulation.
-- **Keeping costs more than recording.** An eliminated record needs nothing but the
-  title. A record you *keep* owes a `reason` and a `reopen_when`.
-- **`reopen_when` is a predicate, not a date** — and you must **run it**. A falsifier
-  that is true the day it is written is worse than none: it marks a live record as
-  already needing review, and the next reader learns to ignore the column.
-- **Numbers are never reused**, and the counter is repo-wide across both directories.
-  Deleting a record breaks every `@reg <id>` marker pointing at it. Retire the
-  disposition instead.
+- **Review `reopen_when` as prose.** Put an optional command in `check`. Only
+  `reg verify` runs it, after the repository opts in. Exit 0 means reopen.
+- **Numbers are never reused.** Check `reg refs ID` before retirement. Use
+  `reg retire` to preserve a tombstone for a settled record.
 
-**Dispositions differ by kind, and `reg new` enforces it.** `fallback`, `assumption`,
-`constant` and `decision` take `accepted` / `guarded` / `eliminated`; `deferred` takes
-`open` / `in-progress` / `done` / `wontfix`. So `open` is a **resting state** for a
-deferral and an **alarm** for a fallback — never read one distribution as the other,
-and never report "N open records" without saying which kinds they are.
+**Dispositions depend on the kind.** Report open counts by kind.
+
+| Kind | Open | Closed |
+|---|---|---|
+| Fallback, assumption, constant | `unreviewed`, `in-progress` | `eliminated`, `guarded`, `accepted` |
+| Decision | `proposed` | `accepted`, `superseded` |
+| Deferred work | `open`, `in-progress` | `done`, `wontfix` |
+
+An accepted fallback, assumption or constant needs both `reason` and `reopen_when`.
+A superseded decision needs `superseded_by`. Deferred work marked `done` needs
+`reopen_when`. Work marked `wontfix` needs `reason`.
 
 ---
 
