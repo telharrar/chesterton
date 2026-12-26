@@ -10,7 +10,7 @@ affects:
   - hooks/*.sh
   - tests/test_reg_hook_resolver.sh
 created: 2026-09-19
-updated: 2026-11-22
+updated: 2026-12-26
 ---
 
 Closed by decision: the copies stay. Each hook stays a single file that works when vendored,
@@ -18,9 +18,8 @@ hand-copied out of the repository or wired by absolute path, which is the case t
 third branch exists for. A `hooks/_reg_hook_lib.sh` the three scripts source would add a failure
 mode none of them has: a hook that cannot find its own library.
 
-What is duplicated is small and stable: `$REG_BIN`, then `hooks/../reg.py`, then `reg` on `PATH`.
-What differs, what each hook does when resolution fails, is documented at each site because it
-differs.
+Each hook first checks `$REG_BIN`, then looks for the Python CLI one directory above
+the hook, then searches `PATH` for `reg`. Each hook documents how it handles a failed lookup.
 
 What made the duplication a defect was that a change to one copy went unnoticed, and that is now
 caught. `tests/test_reg_hook_resolver.sh` extracts `_reg_bin` from every hook script at runtime and

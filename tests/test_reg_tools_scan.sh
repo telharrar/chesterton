@@ -736,8 +736,9 @@ reg_q "$DRUN" tool probe marktool
 expect_pass "never-run: the marker works -- probe, which may run the tool, left it" test -s "$RAN"
 rm -f "$RAN"
 
-reg_q "$DRUN" lint
-reg_q "$DRUN" lint --strict
+expect_pass "never-run: lint completes" reg_q "$DRUN" lint
+expect_pass "never-run: lint also completes with warnings as errors" \
+    reg_q "$DRUN" lint --warnings-as-errors
 reg_q "$DRUN" query --file src/run.sh
 reg_q "$DRUN" query --open
 reg_q "$DRUN" scan src/run.sh

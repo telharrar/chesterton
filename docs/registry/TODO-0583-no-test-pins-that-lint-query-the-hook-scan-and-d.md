@@ -15,4 +15,4 @@ updated: 2026-12-26
 
 ## Closed 2026-12-15
 
-tests/test_reg_tools_scan.sh declares marktool, captures its help, then swaps in a copy that logs every invocation. A probe proves the log works; lint, lint --strict, query, scan, suggest, doctor, tool list, show and flags, and the hook (an edit and a prompt) then leave it empty, while the hook still reads the capture.
+tests/test_reg_tools_scan.sh declares marktool, captures its help, then swaps in a copy that logs every invocation. A probe proves the log works; lint, lint --warnings-as-errors, query, scan, suggest, doctor, tool list, show and flags, and the hook (an edit and a prompt) then leave it empty, while the hook still reads the capture.

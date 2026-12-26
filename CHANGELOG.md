@@ -9,6 +9,15 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.27.16] - 2026-12-26
+
+### Fixed
+
+- The declared-tool test now checks that both `reg lint` and `reg lint --warnings-as-errors`
+  succeed. The previous test silently ignored a rejected `--strict` option.
+- Clarified the hook lookup order in TODO-0354 and removed its lint acknowledgment.
+  Registry lint now reports no warnings.
+
 ## [0.27.15] - 2026-12-26
 
 ### Fixed
@@ -1686,7 +1695,8 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.15...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.27.16...HEAD
+[0.27.16]: https://github.com/telharrar/chesterton/compare/v0.27.15...v0.27.16
 [0.27.15]: https://github.com/telharrar/chesterton/compare/v0.27.14...v0.27.15
 [0.27.14]: https://github.com/telharrar/chesterton/compare/v0.27.13...v0.27.14
 [0.27.13]: https://github.com/telharrar/chesterton/compare/v0.27.12...v0.27.13
