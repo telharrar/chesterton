@@ -96,6 +96,8 @@ RULES: dict[str, tuple[str, str]] = {
     "body-too-long-new":     (WARN,  "a record body newly over body_budget words (not in .reg/budget-baseline)"),
     "bad-ack":               (WARN,  "a .reg/lint-acks line acknowledges nothing: no reason, an error "
                                      "rule, or no finding it matches"),
+    "unknown-area":          (ERROR, "area is not one the repository lists under areas:"),
+    "missing-area":          (WARN,  "an open record has no area, in a repository that lists areas:"),
     "import-incomplete":     (WARN,  "an imported record is not yet anchored or falsified; "
                                      "remove `imported:` when triaged"),
 }
@@ -413,6 +415,24 @@ def lint(store, *, check_markers: bool = True) -> list[Finding]:
         for rule, message in problems:
             sev = RULES.get(rule, (ERROR, ""))[0]
             findings.append(Finding(rule, sev, rec.path, message))
+
+        # -- the area of work ----------------------------------------------
+        # Only where the repository lists areas, so an upgrade says nothing new
+        # to one that does not. A closed record is held to the list but owes no
+        # area, and neither does an import nobody has triaged.
+        areas = store.config.areas
+        area = str(rec.meta.get("area", "")).strip()
+        if areas and area and area not in areas:
+            findings.append(Finding(
+                "unknown-area", ERROR, rec.path,
+                f"area {area!r} is not one of {', '.join(areas)}; give it one with "
+                f"`reg set {rec.id} --area NAME`, or list it under `areas:` in "
+                f"{store_mod.CONFIG_PATH}"))
+        elif areas and not area and rec.is_open and not rec.meta.get("imported"):
+            findings.append(Finding(
+                "missing-area", WARN, rec.path,
+                f"open and without an area; give it one with `reg set {rec.id} --area NAME` "
+                f"({', '.join(areas)})"))
 
         # -- the falsifier/check split ------------------------------------
         # Both WARN, and both advisory for the same reason: "this sentence is
@@ -1399,6 +1419,35 @@ def self_test(verbose: bool = False) -> tuple[int, list[str]]:
                                 f"real missing id (got: {sorted(got) or 'nothing'})")
             elif verbose:
                 print(f"  ok   dangling-reference/{label}")
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    # The two area rules need a repository that lists areas, so each runs with
+    # the list and without it: without, neither may fire.
+    for rule, text in (
+        ("unknown-area", _GOOD.replace("created:", "area: licence\ncreated:")),
+        ("missing-area", _GOOD.replace("disposition: eliminated", "disposition: unreviewed")),
+    ):
+        tmp = tempfile.mkdtemp(prefix="reg-selftest-")
+        try:
+            os.makedirs(os.path.join(tmp, "src"), exist_ok=True)
+            with open(os.path.join(tmp, "src", "app.py"), "w", encoding="utf-8") as fh:
+                fh.write("x = 1\n")
+            _fixture(tmp, "FLBK-0001-a-well-formed-record.md", text)
+            with_list, without = (
+                {f.rule for f in lint(store_mod.Store(tmp, store_mod.Config(cfg)).load(),
+                                      check_markers=False)}
+                for cfg in ({"areas": ["licensing"]}, {}))
+            covered |= with_list | without
+            asserted.add(rule)
+            checked += 1
+            if rule not in with_list:
+                failures.append(f"{rule}: planted failure did NOT fire "
+                                f"(got: {sorted(with_list) or 'nothing'})")
+            elif rule in without:
+                failures.append(f"{rule}: fired in a repository that lists no areas")
+            elif verbose:
+                print(f"  ok   {rule}")
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 

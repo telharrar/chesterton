@@ -7,7 +7,7 @@ import { firstLine, firstParagraph, placeRecords, unreadableCount } from './card
 // Every file that reads one of these declares it again, with the same key,
 // initial value and shape: the engine accepts only an atom made in the file
 // that uses it.
-const records = atom({ plugin: 'reg-hover', key: 'records' } as const, {}, { shape: 'records-2' })
+const records = atom({ plugin: 'reg-hover', key: 'records' } as const, {}, { shape: 'records-3' })
 const loaded = atom({ plugin: 'reg-hover', key: 'load' } as const, { state: 'loading' }, { shape: 'load-1' })
 const root = atom({ plugin: 'reg-hover', key: 'root' } as const, null)
 

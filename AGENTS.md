@@ -17,7 +17,7 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 - `.github/workflows/publish.yml`: ADR-0569, ADR-0577, ADR-0578
 - `.pre-commit-config.yaml`: ADR-0106, ADR-0272, ADR-0575
 - `.pre-commit-hooks.yaml`: ADR-0272, ADR-0352, ADR-0425, ADR-0489
-- `.reg/config`: ADR-0102, ADR-0149, ADR-0247, ADR-0251, ADR-0255, ADR-0314, ADR-0347, ADR-0352, ADR-0464, ADR-0469, ADR-0508
+- `.reg/config`: ADR-0102, ADR-0149, ADR-0247, ADR-0251, ADR-0255, ADR-0314, ADR-0347, ADR-0352, ADR-0464, ADR-0469, ADR-0508, ADR-0594
 - `AGENTS.md`: ADR-0489, ADR-0508, ADR-0563
 - `CHANGELOG.md`: ADR-0489, ADR-0562, ADR-0563
 - `CONTRIBUTING.md`: ADR-0528
@@ -38,12 +38,12 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 - `hooks/pre-commit-reg-scan.sh`: ADR-0443, FLBK-0253
 - `integrations/claude/hooks.json`: ADR-0523
 - `integrations/claude/reg-hook.sh`: ADR-0504, ADR-0564, ASMP-0303
-- `integrations/claude/reg-hover/**`: ADR-0516, ADR-0593
+- `integrations/claude/reg-hover/**`: ADR-0516, ADR-0593, ADR-0594
 - `integrations/github/report.sh`: ADR-0529
 - `integrations/hermes/**`: ADR-0565
 - `integrations/pi/**`: ADR-0566
 - `pyproject.toml`: ADR-0486, ADR-0502, ADR-0527, ADR-0528, ADR-0568, ADR-0569, ADR-0579
-- `reg.py`: ADR-0102, ADR-0107, ADR-0114, ADR-0117, ADR-0147, ADR-0150, ADR-0234, ADR-0247, ADR-0248, ADR-0255, ADR-0270, ADR-0313, ADR-0425, ADR-0443, ADR-0457, ADR-0458, ADR-0459, ADR-0464, ADR-0469, ADR-0471, ADR-0473, ADR-0486, ADR-0489, ADR-0491, ADR-0496, ADR-0497, ADR-0501, ADR-0502, ADR-0504, ADR-0506, ADR-0511, ADR-0522, ADR-0524, ADR-0525, ADR-0527, ADR-0529, ADR-0532, ADR-0556, ADR-0557, ADR-0564, ADR-0565, ADR-0566, ADR-0567, ADR-0573, ADR-0574, ADR-0590, ADR-0593, ASMP-0108, ASMP-0118, ASMP-0303, ASMP-0446, FLBK-0249, FLBK-0304
+- `reg.py`: ADR-0102, ADR-0107, ADR-0114, ADR-0117, ADR-0147, ADR-0150, ADR-0234, ADR-0247, ADR-0248, ADR-0255, ADR-0270, ADR-0313, ADR-0425, ADR-0443, ADR-0457, ADR-0458, ADR-0459, ADR-0464, ADR-0469, ADR-0471, ADR-0473, ADR-0486, ADR-0489, ADR-0491, ADR-0496, ADR-0497, ADR-0501, ADR-0502, ADR-0504, ADR-0506, ADR-0511, ADR-0522, ADR-0524, ADR-0525, ADR-0527, ADR-0529, ADR-0532, ADR-0556, ADR-0557, ADR-0564, ADR-0565, ADR-0566, ADR-0567, ADR-0573, ADR-0574, ADR-0590, ADR-0593, ADR-0594, ASMP-0108, ASMP-0118, ASMP-0303, ASMP-0446, FLBK-0249, FLBK-0304
 - `reglib/anchors.py`: ADR-0102, ADR-0250, ADR-0251, ADR-0255, ADR-0524, ADR-0525, FLBK-0249, FLBK-0526
 - `reglib/atomic.py`: ASMP-0256
 - `reglib/bench.py`: ADR-0277, ADR-0278, ADR-0484, ADR-0485, ADR-0486, ADR-0531, ADR-0533, ADR-0542, ADR-0548, ADR-0549, ADR-0555, ADR-0557, ADR-0573, FLBK-0540, FLBK-0551
@@ -61,15 +61,15 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 - `reglib/hook_agy.py`: ADR-0564
 - `reglib/importer.py`: ADR-0269
 - `reglib/langset.py`: ADR-0275, ADR-0486
-- `reglib/lint.py`: ADR-0102, ADR-0226, ADR-0246, ADR-0250, ADR-0251, ADR-0269, ADR-0270, ADR-0276, ADR-0279, ADR-0443, ADR-0456, ADR-0479, ASMP-0307
+- `reglib/lint.py`: ADR-0102, ADR-0226, ADR-0246, ADR-0250, ADR-0251, ADR-0269, ADR-0270, ADR-0276, ADR-0279, ADR-0443, ADR-0456, ADR-0479, ADR-0594, ASMP-0307
 - `reglib/mcp_server.py`: ADR-0527
-- `reglib/record.py`: ADR-0226, ADR-0279, ADR-0478, ADR-0479, ADR-0522
+- `reglib/record.py`: ADR-0226, ADR-0279, ADR-0478, ADR-0479, ADR-0522, ADR-0594
 - `reglib/render.py`: ADR-0274, ADR-0494, ASMP-0446
 - `reglib/renumber.py`: ADR-0272, ADR-0318
 - `reglib/report.py`: ADR-0529, ADR-0532, ADR-0556
 - `reglib/setup.py`: ADR-0491, ADR-0501, ADR-0504, ADR-0516, ADR-0564, ADR-0565, ADR-0566, ADR-0567, FLBK-0517, TODO-0570, TODO-0571
 - `reglib/shipped.py`: ADR-0486, ADR-0568
-- `reglib/store.py`: ADR-0102, ADR-0149, ADR-0234, ADR-0246, ADR-0247, ADR-0248, ADR-0251, ADR-0255, ADR-0270, ADR-0272, ADR-0275, ADR-0278, ADR-0314, ADR-0347, ADR-0469, ADR-0470, ADR-0518, ADR-0519, ADR-0520, ADR-0524, ASMP-0256, ASMP-0305, FLBK-0304
+- `reglib/store.py`: ADR-0102, ADR-0149, ADR-0234, ADR-0246, ADR-0247, ADR-0248, ADR-0251, ADR-0255, ADR-0270, ADR-0272, ADR-0275, ADR-0278, ADR-0314, ADR-0347, ADR-0469, ADR-0470, ADR-0518, ADR-0519, ADR-0520, ADR-0524, ADR-0594, ASMP-0256, ASMP-0305, FLBK-0304
 - `reglib/suggest.py`: ADR-0525
 - `reglib/tombstones.py`: ADR-0520
 - `reglib/tools.py`: ADR-0106, ADR-0107, ADR-0117, ADR-0147, ADR-0149, ADR-0270, ADR-0456, ADR-0457, ADR-0458, ADR-0459, ADR-0464, ADR-0467, ADR-0486, ADR-0496, ADR-0497, ADR-0498, ADR-0506, ASMP-0108, ASMP-0113, ASMP-0118, ASMP-0481, ASMP-0521, CONS-0109, FLBK-0121
@@ -91,6 +91,7 @@ A new durable fact -- a decision, an assumption, a fallback, deferred work -- th
 - `tests/fixtures/codex/**`: ADR-0544
 - `tests/run_suites.sh`: ADR-0236
 - `tests/test_reg_agy.sh`: ADR-0564
+- `tests/test_reg_area.sh`: ADR-0594
 - `tests/test_reg_behaviour_bench.sh`: ADR-0278, ADR-0484, ADR-0485, ADR-0531, ADR-0557, ADR-0573
 - `tests/test_reg_bench_api.sh`: ADR-0547
 - `tests/test_reg_bench_harness.sh`: ADR-0236, ADR-0533, ADR-0538, ADR-0544, ADR-0555

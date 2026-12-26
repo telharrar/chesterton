@@ -73,6 +73,11 @@ it is honest and countable. Once you have *investigated* but not yet decided, mo
 `in-progress` and put the evidence in the body: those are different states, and collapsing them
 costs the next person the whole investigation again.
 
+**Where `.reg/config` lists `areas:`, give each new record one with `--area`.** Choose it by what
+the work is, not by where the code lives: a licence question about a dependency is licensing, even
+though it is anchored to the file that imports it. If none fits, leave it out and say so; do not
+add a name to the list yourself.
+
 **Open the record before you start the work, not after.** A record written first is the place the
 evidence accumulates; one written afterwards is a summary of what you already stopped thinking about. Keep
 it short: the claim, the evidence a reader needs, and nothing about how you got there — git has the

@@ -18,6 +18,13 @@ verify: enabled
 render_targets:
   - agents
   - claude
+# What the work is, one per record (ADR-0594).
+areas:
+  - product
+  - engineering
+  - infrastructure-security
+  - licensing
+  - privacy
 scan_exclude:
   - docs/help/**
   - "**/.env"

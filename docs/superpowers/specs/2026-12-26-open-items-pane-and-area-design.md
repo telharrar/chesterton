@@ -169,7 +169,7 @@ area: licensing
 |---|---|
 | `reg new --area NAME` | Writes the field. Refused if the name is not on the list, naming the allowed ones; refused if the repository has no list, naming the `areas` key. |
 | `reg set ID --area NAME`, `--unset area` | The same checks. |
-| `reg query --area NAME` | Filters; repeatable; combines with the other filters. `--area none` selects records without one, which is what a labelling pass works through. |
+| `reg query --area NAME` | Filters; repeatable; combines with the other filters. `--area none` selects records without one, which is what a labelling pass works through. A name neither the list nor any record has is refused, as an unknown `--kind` is. |
 | `reg query`, `reg show` | Show the area in full output. JSON already carries it. |
 | Shell completion | Offers the repository's names, if that fits how completion is generated; otherwise nothing. |
 
@@ -189,20 +189,21 @@ Without the list, lint says nothing about areas, so an upgrade changes nothing f
 
 ```
  [All 14] [Deferred 14]
- All areas                 14
- Infrastructure security   ██████████ 5
- Product                   ████████   4
- Licensing                 ████       2
- No area                   ██████     3
+ Area: All areas 14 ▾
+         ┌ All areas 14 ───────────────┐
+         │ Infrastructure security 5   │
+         │ Product 4                   │
+         │ Licensing 2                 │
+         │ No area 3                   │
+         └─────────────────────────────┘
 ```
 
-- One row per area with at least one open record, most first, then "No area". Each row is the filter
-  button, with its bar and count. The section is absent while no open record has an area. **(call)**
-- **What stays in place, in the terminal. (call)** Docked beside the chat, the type buttons and the
-  area rows both do. Above the prompt, where a pane gets about a third of the height, only the type
-  buttons do and the area rows scroll with the list. A pane too short for the docked layout uses the
-  other one.
-- The two filters combine, and each one's counts reflect the other's selection. **(call)**
+- **A dropdown under the type buttons (maintainer, 2026-12-26).** It replaces the rows with bars this
+  design first had: the counts stand in the options, most first, then "No area". It takes one line,
+  so it stays in place with the type buttons wherever the pane is docked.
+- The dropdown is absent while no open record has an area. **(call)**
+- The two filters combine, and each one's counts reflect the other's selection, so no choice offered
+  leads to an empty list. **(call)**
 - An expanded item also shows its area.
 
 ### Telling agents

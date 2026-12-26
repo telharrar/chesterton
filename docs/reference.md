@@ -32,6 +32,7 @@ reg new --kind fallback --title 'config falls back to defaults when the file is 
 reg query --file src/config.py   # every record governing a path, all kinds
 reg query --file src/            # ...a directory, or a quoted glob: 'src/*.py'
 reg query --open --kind TODO --grep cache   # filters combine: all of them must hold
+reg query --open --area licensing   # by area of work; `--area none` finds the ones without
 reg query --summary              # counts by kind x disposition (--json for the object)
 reg query --since 2026-09-01 --sort created --limit 20   # by created date
 reg query --changed-since 2026-09-01 --disposition done # closed this month (`updated`, stamped by set/supersede)
@@ -55,6 +56,21 @@ reg suggest [--diff HEAD] [--json]   # draft the reg new command each unrecorded
 reg mcp                          # the registry as read-only MCP tools on stdio (the mcp extra)
 reg report --diff main           # Markdown for a pull request: what governs the changed lines
 ```
+
+**Areas of work.** A kind says what sort of fact a record is, not what the work is about. A
+repository that wants to know can list its areas in `.reg/config`:
+
+```yaml
+areas:
+  - product
+  - infrastructure-security
+  - licensing
+```
+
+`reg new --area licensing` and `reg set TODO-0042 --area licensing` then give a record one of them,
+and refuse any other name. `reg lint` warns about each open record that has none, without blocking
+the commit; `reg query --open --area none` lists them. Taking a name off the list makes every record
+that has it an error until it is relabelled. Without `areas:`, nothing here applies (ADR-0594).
 
 **Records that cannot be read.** `reg query` names every record file it could not parse, for example
 one with merge-conflict markers in its header, on stderr. The listing leaves those records out, and
@@ -294,9 +310,9 @@ the same from a clone or a `uv tool`/pipx install:
   `settings.json`, keeping every folder already listed. In a new session, each record ID a reply
   names gets a chip under the reply, and hovering it shows the record's kind, disposition, title
   and reason (hover needs the fullscreen terminal or the desktop app). `/registry` opens a pane
-  listing the repository's open records, with a button per record type to filter by; pressing an
-  item shows what it is about, and its Ask Claude button adds a question to the prompt box without
-  sending it. The pane opens only on that command, which also reads the records again (ADR-0593).
+  listing the repository's open records, with a button per record type to filter by and, once an open
+  record has an area, a dropdown of areas; pressing an item shows what it is about, and its Ask
+  Claude button adds a question to the prompt box without sending it. The pane opens only on that command, which also reads the records again (ADR-0593).
   Once set up, a run without `--mod` keeps the link current, so an upgrade carries it along
   (ADR-0516). To turn it off, remove its entry from `env.CLAUDE_CODE_PLUGIN_DIRS` or delete the
   link: a later run brings neither back, and drops an entry whose link is gone.

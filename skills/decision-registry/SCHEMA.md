@@ -16,6 +16,7 @@ never moves. **The number is the identity; the prefix is an affordance for human
 | `kind` | yes | `fallback` · `assumption` · `decision` · `deferred` · `constant` |
 | `title` | yes | One line, in the indicative |
 | `disposition` | yes | **No default.** Per-kind vocabulary below |
+| `area` | no | What the work is: one name from `areas:` in `.reg/config`, for any kind. Where that list exists, lint warns about an open record without one (`missing-area`) and refuses a name off the list (`unknown-area`). Not in the hook's output |
 | `affects` | yes | List of globs, at least one. `*` stops at `/`; `**` crosses. Must not enter a skipped directory — except `.reg/config` and `.reg/tools`, see below |
 | `created` | yes | `YYYY-MM-DD` |
 | `updated` | no | `YYYY-MM-DD`: the last time `reg set` or `reg supersede` changed the record. Never written by hand and never backfilled, so an absent `updated` means *no command changed it* — `reg query --changed-since` counts such a record as unknown rather than guessing |
@@ -211,11 +212,12 @@ findings` at exit 0. Running without an ADR directory is still supported and is 
 be wrong about, and an absent key takes the default unchecked like any other. See ADR-0347,
 and ADR-0314 for `schema:`.
 
-Five more keys are not budgets and belong here only because nothing else documents them:
+Six more keys are not budgets and belong here only because nothing else documents them:
 
 | Key | Default | Means |
 |---|---|---|
 | `langset` | `python` | The Class 2 ruleset for a file with **no extension and no recognisable shebang**. Everything else is decided by extension, then by shebang; this is the last word and the only thing the key does. `reg init` writes the shipped langset naming the most files in the tree by extension, and `python` only when none does; `reg init --langset <name>` overrides it. A repository's own rules go in `.reg/langsets/<name>.conf`, which overlays the shipped set by rule id |
+| `areas` | *(none)* | The areas of work a record's `area` may name, in lowercase letters, digits and hyphens. An unusable or repeated entry is refused, and so is `none`, which `reg query --area none` uses for the records without one. Without the key, `--area` is refused and lint says nothing about areas (ADR-0594) |
 | `langset_ext` | *(none)* | `".<ext>=<name>"` entries registering a langset by extension; config wins over the shipped table. Rules live in `.reg/langsets/<name>.conf`, which needs no shipped twin |
 | `langset_comment` | *(none)* | `"<name>=<opener>"` entries, repeatable, naming a langset's full-line comment openers so a commented-out line is not a site |
 | `tools` | `auto` | The external-tool subsystem (`reg tool`, `TOOLS.md`). `auto` is active only when `.reg/tools` exists; `off` switches it off even where the manifest does — the subsystem is never imported, `reg tool` exits 2 with the reason, and `lint` skips its four tool rules. Only `off` is read: any other value, a typo included, is `auto`, because a misspelling must not silently disable a rule the repository relies on |

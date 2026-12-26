@@ -2,12 +2,13 @@ import { describe, expect, test } from 'claude-code/testing'
 
 import type { RegLoad, RegRecord } from '../types'
 import {
-  activeKind, ageText, askPrompt, emptyMessage, filesText, kindCounts, kindLabel, openItems, unreadableLine,
+  activeArea, activeKind, ageText, areaCounts, areaLabel, askPrompt, emptyMessage, filesText, kindCounts, kindLabel,
+  openItems, unreadableLine,
 } from './items'
 
 const rec = (id: string, over: Partial<RegRecord> = {}): RegRecord => ({
   id, kind: 'deferred', title: `Title of ${id}`, disposition: 'open', reason: '', path: `docs/registry/${id}.md`,
-  open: true, created: '2026-12-01', affects: [], ...over,
+  open: true, created: '2026-12-01', affects: [], area: '', ...over,
 })
 const byId = (...list: RegRecord[]) => Object.fromEntries(list.map(r => [r.id, r]))
 const ready = (unreadable = 0, hasConfig = true): RegLoad => ({ state: 'ready', unreadable, hasConfig })
@@ -22,6 +23,32 @@ describe('items', () => {
       rec('TODO-0004', { disposition: 'in-progress', created: '2026-01-01' }),
     ))
     expect(items.map(r => r.id)).toEqual(['TODO-0004', 'TODO-0002', 'TODO-0010', 'TODO-0001'])
+  })
+
+  test('areas are counted, most first, and records without one last', () => {
+    const items = [
+      rec('TODO-0001'), rec('TODO-0002'), rec('TODO-0003'),
+      rec('TODO-0004', { area: 'product' }),
+      rec('TODO-0005', { area: 'licensing' }), rec('TODO-0006', { area: 'licensing' }),
+      rec('TODO-0007', { area: 'engineering' }),
+    ]
+    expect(areaCounts(items)).toEqual([
+      { area: 'licensing', count: 2 }, { area: 'engineering', count: 1 }, { area: 'product', count: 1 },
+      { area: 'none', count: 3 },
+    ])
+  })
+
+  test('an area nothing open has any more is not filtered by', () => {
+    const items = [rec('TODO-0001', { area: 'product' }), rec('TODO-0002')]
+    expect(activeArea('product', items)).toBe('product')
+    expect(activeArea('none', items)).toBe('none')
+    expect(activeArea('licensing', items)).toBe(null)
+    expect(activeArea(null, items)).toBe(null)
+  })
+
+  test('an area is named in words', () => {
+    expect(areaLabel('infrastructure-security')).toBe('Infrastructure security')
+    expect(areaLabel('none')).toBe('No area')
   })
 
   test('a record with no readable date comes last', () => {

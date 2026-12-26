@@ -5,7 +5,7 @@
 #
 #   repos:
 #     - repo: https://github.com/telharrar/chesterton
-#       rev: v0.29.0   # a v* tag, or any commit sha
+#       rev: v0.30.0   # a v* tag, or any commit sha
 #       hooks:
 #         - id: reg-render   # only where `render_targets` is configured
 #         - id: reg-lint

@@ -50,6 +50,7 @@ export function placeRecords(rows: Array<Record<string, unknown>>): { records: R
       open: r['open'] === true,
       created: s('created'),
       affects: Array.isArray(r['affects']) ? r['affects'].filter(a => typeof a === 'string') : [],
+      area: s('area').trim(),
     }
   }
   return { records: out, unplaced: rows.length - Object.keys(out).length }

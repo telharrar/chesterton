@@ -40,7 +40,7 @@ import sys
 #: wrong staleness signal, and a wrong one is worse than none. Every change
 #: ships as its own release (ADR-0489): bump the patch level with it and tag
 #: the commit; tests/test_reg_version_refs.sh keeps the docs' tags in step.
-__version__ = "0.29.0"
+__version__ = "0.30.0"
 
 #: This file's own directory: reg's root, holding reglib/, hooks/ and bench/.
 _HERE = os.path.dirname(os.path.realpath(__file__))
@@ -499,6 +499,11 @@ def cmd_init(args) -> int:
         # discoverable in the file the reader already has open -- which is the
         # gap this closes; `hook_field_cap` and `hook_min_per_file` shipped
         # documented nowhere at all.
+        + "# One area of work per record (`reg new --area`), from this list; lint warns\n"
+        + "# about an open record without one.\n"
+        + "# areas:\n"
+        + "#   - product\n"
+        + "#   - licensing\n"
         + "# Retrieval budgets -- the HOOK only. `reg query --file` is the explicit\n"
         + "# read and always shows every record, whole. See the decision-registry\n"
         + "# skill's SCHEMA.md.\n"
@@ -634,6 +639,10 @@ def _cmd_new_locked(args) -> int:
     # fails the write, it only ever raises the number, and when it could not run
     # (or ran on stale remote-tracking refs) it says so on stderr, once.
     consult = st.config.allocate_from == "refs"
+    if args.area is not None:
+        problem = _area_problem(st, args.area)
+        if problem:
+            return _die(f"refusing to write the record: {problem}")
     number = st.next_number(consult_refs=consult)
     if consult:
         for line in st.ref_notices():
@@ -667,7 +676,7 @@ def _cmd_new_locked(args) -> int:
                             f"while it supersedes {old.id}, and {succ.id} "
                             + ("is " if old is succ else "leads back to ")
                             + f"{old.id}: a supersession cycle")
-    for key, val in (("value", args.value), ("reason", args.reason),
+    for key, val in (("area", args.area), ("value", args.value), ("reason", args.reason),
                      ("reopen_when", args.reopen_when),
                      ("check", args.check),
                      ("superseded_by", others[0].id if args.superseded_by else None)):
@@ -825,7 +834,7 @@ def _render_record(rec, *, compact: bool, field_cap: int = 0) -> str:
     # verify`, by a person who asked for it, so shipping its text on every
     # prompt would spend the shared retrieval budget on something the reader of
     # an editing turn cannot act on.
-    for key in ("value", "reason", "reopen_when", "check", "superseded_by", "owner",
+    for key in ("area", "value", "reason", "reopen_when", "check", "superseded_by", "owner",
                 "since", "updated"):
         if rec.meta.get(key):
             out.append(f"    {key}: {rec.meta[key]}")
@@ -1072,6 +1081,24 @@ def cmd_query(args) -> int:
         records = [r for r in records if r.kind_name in wanted]
         parts.append(f"kind {'/'.join(sorted(wanted))}")
 
+    if args.area:
+        # A name taken off the list still selects the records that have it:
+        # relabelling them is what lint's `unknown-area` asks for. Any other
+        # name is refused, for the reason an unknown --kind is.
+        def area_of(r) -> str:
+            return str(r.meta.get("area", "")).strip() or store_mod.NO_AREA
+
+        known_a = [*st.config.areas,
+                   *sorted({area_of(r) for r in st.records}
+                           - {*st.config.areas, store_mod.NO_AREA}),
+                   store_mod.NO_AREA]
+        unknown = [a for a in args.area if a not in known_a]
+        if unknown:
+            print(f"unknown area(s): {', '.join(unknown)}. Known: {', '.join(known_a)}",
+                  file=sys.stderr)
+            return EXIT_USAGE
+        records = [r for r in records if area_of(r) in args.area]
+        parts.append(f"area {'/'.join(a for a in known_a if a in args.area)}")
 
     if args.pattern:
         # The reader `pattern:` never had (TODO-0328): a cross-repo shape exists
@@ -1417,6 +1444,17 @@ def _warn_unmatched(st, globs, cmd: str) -> None:
                   f"blocks the commit (dangling-glob) until it does", file=sys.stderr)
 
 
+def _area_problem(st, name: str) -> str | None:
+    """Why a record here may not be given the area ``name``, or None when it may."""
+    if not st.config.areas:
+        return (f"--area {name!r}: this repository lists no areas; name them under "
+                f"`areas:` in {store_mod.CONFIG_PATH}")
+    if name not in st.config.areas:
+        return (f"--area {name!r} is not one of {', '.join(st.config.areas)} (`areas:` in "
+                f"{store_mod.CONFIG_PATH})")
+    return None
+
+
 def cmd_set(args) -> int:
     """Change a record's disposition or fields, re-applying `reg new`'s rules.
 
@@ -1434,7 +1472,7 @@ def cmd_set(args) -> int:
     append = args.append_body
     if append == "-":
         append = sys.stdin.read()
-    fields = {"value": args.value, "reason": args.reason,
+    fields = {"area": args.area, "value": args.value, "reason": args.reason,
               "reopen_when": args.reopen_when, "check": args.check,
               "owner": args.owner, "since": args.since}
     anchors_given = (args.add_affects or args.drop_affects or args.add_symbol
@@ -1447,6 +1485,10 @@ def cmd_set(args) -> int:
                     "--append-body or --replace-body", EXIT_USAGE)
 
     refusals: list[str] = []
+    if args.area is not None:
+        problem = _area_problem(st, args.area)
+        if problem:
+            refusals.append(problem)
     if args.since is not None and not re.match(r"^\d{4}-\d{2}-\d{2}$", args.since):
         refusals.append(f"--since {args.since!r} is not YYYY-MM-DD")
     # Stripped as they are resolved: `src/a.py::f ` resolved as `src/a.py::f`,
@@ -5207,6 +5249,8 @@ def build_parser() -> argparse.ArgumentParser:
     pn.add_argument("--supersedes", action="append", default=[], metavar="ID",
                     help="repeatable; a record this new decision replaces, fully "
                          "(`reg supersede --partial` for part of one)")
+    pn.add_argument("--area", metavar="NAME",
+                    help="the area of work, one of `areas:` in .reg/config")
     pn.add_argument("--value", help="for kind=constant")
     pn.add_argument("--symbol", action="append", default=[], metavar="PATH::NAME")
     pn.add_argument("--pattern", metavar="P-NNNN")
@@ -5234,6 +5278,8 @@ def build_parser() -> argparse.ArgumentParser:
     # fallback, so one distribution must never be read as the other.
     pq.add_argument("--kind", action="append", metavar="KIND",
                     help="filter by kind or prefix (TODO, FLBK, ...); repeatable")
+    pq.add_argument("--area", action="append", metavar="NAME",
+                    help="filter by area of work; repeatable; `none` for records without one")
     pq.add_argument("--grep", metavar="TEXT",
                     help="case-insensitive text in the id, title, reason, reopen_when or body")
     pq.add_argument("--pattern", action="append", metavar="P-NNNN",
@@ -5281,6 +5327,8 @@ def build_parser() -> argparse.ArgumentParser:
     pst.add_argument("--reason")
     pst.add_argument("--reopen-when", dest="reopen_when")
     pst.add_argument("--check", help="exits 0 when the reopening condition has occurred")
+    pst.add_argument("--area", metavar="NAME",
+                     help="the area of work, one of `areas:` in .reg/config")
     pst.add_argument("--value", help="for kind=constant")
     pst.add_argument("--owner")
     pst.add_argument("--since", metavar="YYYY-MM-DD")

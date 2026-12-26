@@ -24,13 +24,37 @@ export function openItems(records: Record<string, RegRecord>): RegRecord[] {
       || numberOf(b) - numberOf(a))
 }
 
-/** How many items each kind has, most first; a kind with none is absent. */
-export function kindCounts(items: RegRecord[]): Array<{ kind: string; count: number }> {
+/** How many items have each name `nameOf` gives, most first; a name with none is absent. */
+function tally(items: RegRecord[], nameOf: (r: RegRecord) => string): Array<[name: string, count: number]> {
   const counts = new Map<string, number>()
-  for (const r of items) counts.set(r.kind, (counts.get(r.kind) ?? 0) + 1)
-  return [...counts]
-    .map(([kind, count]) => ({ kind, count }))
-    .sort((a, b) => b.count - a.count || (a.kind < b.kind ? -1 : 1))
+  for (const r of items) counts.set(nameOf(r), (counts.get(nameOf(r)) ?? 0) + 1)
+  return [...counts].sort(([a, m], [b, n]) => n - m || (a < b ? -1 : 1))
+}
+
+export function kindCounts(items: RegRecord[]): Array<{ kind: string; count: number }> {
+  return tally(items, r => r.kind).map(([kind, count]) => ({ kind, count }))
+}
+
+/** What `reg query --area` calls the records without an area; no area can have this name. */
+const NO_AREA = 'none'
+
+export function areaOf(r: RegRecord): string {
+  return r.area === '' ? NO_AREA : r.area
+}
+
+/** How many items each area has, most first, and those without one last. */
+export function areaCounts(items: RegRecord[]): Array<{ area: string; count: number }> {
+  const all = tally(items, areaOf).map(([area, count]) => ({ area, count }))
+  return [...all.filter(c => c.area !== NO_AREA), ...all.filter(c => c.area === NO_AREA)]
+}
+
+/** The area to filter by: `wanted` while an item has it, else null for all of them. */
+export function activeArea(wanted: string | null, items: RegRecord[]): string | null {
+  return items.some(r => areaOf(r) === wanted) ? wanted : null
+}
+
+export function areaLabel(area: string): string {
+  return area === NO_AREA ? 'No area' : kindLabel(area.replaceAll('-', ' '))
 }
 
 /** The kind to filter by: `wanted` while an item has it, else null for all of them. */

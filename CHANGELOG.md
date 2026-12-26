@@ -9,6 +9,19 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-26
+
+### Added
+
+- **An area of work per record (`area:`).** A repository lists its own areas under `areas:` in
+  `.reg/config`, for example product, licensing and privacy. `reg new --area` and `reg set --area`
+  give a record one of them and refuse any other name; `reg query --area NAME` filters, and
+  `--area none` finds the records without one. Where the list exists, `reg lint` warns about an open
+  record without an area and fails on a name that is not on the list. A repository without the list
+  sees no change (ADR-0594).
+- **An area dropdown in the `/registry` pane**, once an open record has an area. Each option carries
+  its count, and it combines with the type buttons.
+
 ## [0.29.0] - 2026-12-26
 
 ### Added
@@ -1733,7 +1746,8 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.29.0...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.30.0...HEAD
+[0.30.0]: https://github.com/telharrar/chesterton/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/telharrar/chesterton/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/telharrar/chesterton/compare/v0.27.16...v0.28.0
 [0.27.16]: https://github.com/telharrar/chesterton/compare/v0.27.15...v0.27.16

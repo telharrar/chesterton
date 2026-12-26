@@ -4,17 +4,22 @@ import type { EngineInterface, On } from 'claude-code'
 import type { RegRecord } from '../types'
 import { kindColor, wrap } from './cards'
 import {
-  activeKind, ageText, askPrompt, emptyMessage, filesText, kindCounts, kindLabel, openItems, unreadableLine,
+  activeArea, activeKind, ageText, areaCounts, areaLabel, areaOf, askPrompt, emptyMessage, filesText, kindCounts,
+  kindLabel, openItems, unreadableLine,
 } from './items'
 import { bodyOf, loadRecords } from './records'
 
 export const PANE = 'registry'
 const TITLE = 'Registry: open items'
+// The dropdown's value for every area. A record's area is trimmed when read, so
+// none can start with a space, whatever was written by hand.
+const ALL_AREAS = ' all'
 
-const records = atom({ plugin: 'reg-hover', key: 'records' } as const, {}, { shape: 'records-2' })
+const records = atom({ plugin: 'reg-hover', key: 'records' } as const, {}, { shape: 'records-3' })
 const loaded = atom({ plugin: 'reg-hover', key: 'load' } as const, { state: 'loading' }, { shape: 'load-1' })
 const root = atom({ plugin: 'reg-hover', key: 'root' } as const, null)
 const kindFilter = atom({ plugin: 'reg-hover', key: 'kindFilter' } as const, null)
+const areaFilter = atom({ plugin: 'reg-hover', key: 'areaFilter' } as const, null)
 const expanded = atom({ plugin: 'reg-hover', key: 'expanded' } as const, null)
 
 /** Adds a question about `r` after whatever is typed in the prompt box; sends nothing. */
@@ -35,28 +40,39 @@ export function registerPane(on: On) {
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const { Box, Button, Text } = $.ui.resolve(e)
+    const { Box, Button, Select, Text } = $.ui.resolve(e)
     const known = await read($, records)
     const load = await read($, loaded)
     const base = (await read($, root)) ?? ''
     const items = openItems(known)
     const empty = emptyMessage(load, Object.keys(known).length, items.length)
     const unreadable = unreadableLine(load)
+    // The area is looked for among the kind's items, so the two never filter
+    // down to nothing, and each one's counts are those within the other.
     const kind = activeKind(await read($, kindFilter), items)
+    const ofKind = items.filter(r => kind === null || r.kind === kind)
+    const area = activeArea(await read($, areaFilter), ofKind)
+    const inArea = items.filter(r => area === null || areaOf(r) === area)
     const openId = await read($, expanded)
 
+    // Both are written on each press: a filter that stopped applying after a
+    // reload is then forgotten, not brought back by pressing the other one.
+    const filterBy = async (nextKind: string | null, nextArea: string | null) => {
+      await update($, kindFilter, () => nextKind)
+      await update($, areaFilter, () => nextArea)
+    }
     const filter = (key: string, label: string, value: string | null) => (
       <Button
         key={key}
         label={label}
         variant={value === kind ? 'primary' : 'secondary'}
-        onPress={() => update($, kindFilter, () => value)}
+        onPress={() => filterBy(value, area)}
       />
     )
 
     const rows = []
-    for (const r of empty === null ? items : []) {
-      if (kind !== null && r.kind !== kind) continue
+    for (const r of empty === null ? ofKind : []) {
+      if (area !== null && areaOf(r) !== area) continue
       const isOpen = r.id === openId
       const room = e.props.bodyColumns - r.id.length - 4
       rows.push(
@@ -67,7 +83,8 @@ export function registerPane(on: On) {
         </Button>,
       )
       if (!isOpen) continue
-      const about = [r.disposition, ageText(r.created, await $.clock.now())].filter(s => s !== '').join(' · ')
+      const about = [r.disposition, ageText(r.created, await $.clock.now()), r.area === '' ? '' : areaLabel(r.area)]
+        .filter(s => s !== '').join(' · ')
       const body = await bodyOf($, base, r.id, r.path)
       const files = filesText(r.affects)
       rows.push(
@@ -86,8 +103,22 @@ export function registerPane(on: On) {
       <Box flexDirection="column">
         {empty === null && items.length > 0 && (
           <Box flexDirection="row" flexWrap="wrap" columnGap={1} marginBottom={1}>
-            {filter('all', `All ${items.length}`, null)}
-            {kindCounts(items).map(c => filter(`kind-${c.kind}`, `${kindLabel(c.kind)} ${c.count}`, c.kind))}
+            {filter('all', `All ${inArea.length}`, null)}
+            {kindCounts(inArea).map(c => filter(`kind-${c.kind}`, `${kindLabel(c.kind)} ${c.count}`, c.kind))}
+          </Box>
+        )}
+        {empty === null && items.some(r => r.area !== '') && (
+          <Box marginBottom={1}>
+            <Select
+              key="area"
+              label="Area"
+              value={area ?? ALL_AREAS}
+              options={[
+                { value: ALL_AREAS, label: `All areas ${ofKind.length}` },
+                ...areaCounts(ofKind).map(c => ({ value: c.area, label: `${areaLabel(c.area)} ${c.count}` })),
+              ]}
+              onSelect={value => filterBy(kind, value === ALL_AREAS ? null : value)}
+            />
           </Box>
         )}
         {unreadable !== null && <Text color="yellow">{unreadable}</Text>}

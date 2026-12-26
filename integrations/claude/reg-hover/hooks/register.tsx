@@ -5,7 +5,7 @@ import { findIds, isRecordFile, kindColor, mayWriteRecords, wrap } from './cards
 import { registerPane } from './pane'
 import { loadRecords, summaryOf } from './records'
 
-const records = atom({ plugin: 'reg-hover', key: 'records' } as const, {}, { shape: 'records-2' })
+const records = atom({ plugin: 'reg-hover', key: 'records' } as const, {}, { shape: 'records-3' })
 const root = atom({ plugin: 'reg-hover', key: 'root' } as const, null)
 
 const CARD_MAX_W = 64

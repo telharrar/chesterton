@@ -117,6 +117,128 @@ test('a type button filters, and All brings the rest back', async ($, on) => {
   }
 })
 
+// The three open records with an area each, or none for the ids left out.
+const inAreas = (areas: Record<string, string>) =>
+  ok(RECORDS.map(r => (areas[r.id] === undefined ? r : { ...r, area: areas[r.id] })))
+const dropdown = async (ui: Pane) => {
+  const found = await ui.find({ key: 'area' })
+  if (found === undefined) return undefined
+  const options = found.props['options'] as Array<{ value: string; label: string }>
+  return { labels: options.map(o => o.label), shown: options.find(o => o.value === found.props['value'])?.label }
+}
+const pick = async (ui: Pane, label: string) => {
+  const options = (await ui.find({ key: 'area' }))?.props['options'] as Array<{ value: string; label: string }>
+  const option = options.find(o => o.label === label)
+  if (option === undefined) throw new Error(`no option ${label} in ${options.map(o => o.label).join(', ')}`)
+  await ui.select({ key: 'area', value: option.value })
+}
+const kinds = async (ui: Pane) => [...await buttons(ui, 'all'), ...await buttons(ui, 'kind-')].map(b => b.text)
+
+test('a dropdown filters by area, and each filter counts within the other', async ($, on) => {
+  const { now, clock } = beneath(on)
+  now.answer = inAreas({ 'TODO-0012': 'licensing', 'CONS-0027': 'licensing' })
+  await start($)
+  await clock.settle()
+  for (const surface of SURFACES) {
+    const ui = await mountPane($, surface)
+    expect(await dropdown(ui)).toEqual({ labels: ['All areas 3', 'Licensing 2', 'No area 1'], shown: 'All areas 3' })
+
+    await pick(ui, 'Licensing 2')
+    expect(await keys(ui, 'item-')).toEqual(['item-CONS-0027', 'item-TODO-0012'])
+    expect(await kinds(ui)).toEqual(['All 2', 'Constant 1', 'Deferred 1'])
+    await press(ui, 'kind-deferred')
+    expect(await keys(ui, 'item-')).toEqual(['item-TODO-0012'])
+    expect(await dropdown(ui)).toEqual({ labels: ['All areas 2', 'Licensing 1', 'No area 1'], shown: 'Licensing 1' })
+
+    await pick(ui, 'No area 1')
+    expect(await keys(ui, 'item-')).toEqual(['item-TODO-0019'])
+    await pick(ui, 'All areas 2')
+    expect(await keys(ui, 'item-')).toEqual(['item-TODO-0019', 'item-TODO-0012'])
+    await press(ui, 'all')
+    expect(await keys(ui, 'item-')).toEqual(ALL_THREE)
+    await ui.unmount()
+  }
+})
+
+test('without an area on any open record there is no dropdown', async ($, on) => {
+  const { now, clock } = beneath(on)
+  // A closed record's area is not one to filter open work by.
+  now.answer = inAreas({ 'ADR-0001': 'licensing' })
+  await start($)
+  await clock.settle()
+  const ui = await mountPane($)
+  expect(await keys(ui, 'item-')).toEqual(ALL_THREE)
+  expect(await dropdown(ui)).toBe(undefined)
+})
+
+test('the dropdown stays when the type picked has no area on any item', async ($, on) => {
+  const { now, clock } = beneath(on)
+  now.answer = inAreas({ 'CONS-0027': 'licensing' })
+  await start($)
+  await clock.settle()
+  const ui = await mountPane($)
+  await press(ui, 'kind-deferred')
+  expect(await dropdown(ui)).toEqual({ labels: ['All areas 2', 'No area 2'], shown: 'All areas 2' })
+})
+
+test('filters that stop matching anything after a reload hide nothing', async ($, on) => {
+  const { now, clock } = beneath(on)
+  now.answer = inAreas({ 'TODO-0012': 'licensing', 'CONS-0027': 'licensing' })
+  await start($)
+  await clock.settle()
+  const ui = await mountPane($)
+  await pick(ui, 'Licensing 2')
+  await press(ui, 'kind-constant')
+  expect(await keys(ui, 'item-')).toEqual(['item-CONS-0027'])
+  // The constant moves to another area: both filters still name something open,
+  // and together they name nothing.
+  now.answer = inAreas({ 'TODO-0012': 'licensing', 'CONS-0027': 'product' })
+  await start($)
+  await clock.settle()
+  expect(await keys(ui, 'item-')).toEqual(['item-CONS-0027'])
+  expect((await dropdown(ui))?.shown).toBe('All areas 1')
+})
+
+test('a press keeps the filters that are shown, not one the reload dropped', async ($, on) => {
+  const { now, clock } = beneath(on)
+  now.answer = inAreas({ 'TODO-0012': 'licensing', 'CONS-0027': 'licensing' })
+  await start($)
+  await clock.settle()
+  const ui = await mountPane($)
+  await pick(ui, 'Licensing 2')
+  await press(ui, 'kind-constant')
+  now.answer = inAreas({ 'TODO-0012': 'licensing', 'CONS-0027': 'product' })
+  await start($)
+  await clock.settle()
+  expect((await dropdown(ui))?.shown).toBe('All areas 1')
+  await press(ui, 'all')
+  expect((await dropdown(ui))?.shown).toBe('All areas 3')
+  expect(await keys(ui, 'item-')).toEqual(ALL_THREE)
+})
+
+test('an area written by hand never blanks the pane or splits in two', async ($, on) => {
+  const { now, clock } = beneath(on)
+  // lint reports `*` where the repository lists areas; elsewhere nothing does.
+  now.answer = inAreas({ 'TODO-0012': '*', 'TODO-0019': 'product ', 'CONS-0027': 'product' })
+  await start($)
+  await clock.settle()
+  const ui = await mountPane($)
+  expect(await keys(ui, 'item-')).toEqual(ALL_THREE)
+  expect((await dropdown(ui))?.labels).toEqual(['All areas 3', 'Product 2', '* 1'])
+  await pick(ui, '* 1')
+  expect(await keys(ui, 'item-')).toEqual(['item-TODO-0012'])
+})
+
+test('an expanded item names its area', async ($, on) => {
+  const { now, clock } = beneath(on)
+  now.answer = inAreas({ 'TODO-0012': 'infrastructure-security' })
+  await start($)
+  await clock.settle()
+  const ui = await mountPane($)
+  await press(ui, 'item-TODO-0012')
+  expect(await shows(ui, 'open · 29 days old · Infrastructure security')).toBe(true)
+})
+
 test('an item expands to what it is about, one at a time', async ($, on) => {
   const { clock } = beneath(on)
   await start($)
@@ -239,7 +361,8 @@ test('no moment of a reload reads as nothing open', async ($, on) => {
 })
 
 test('the list scrolls under the filters', async ($, on) => {
-  const { clock } = beneath(on)
+  const { now, clock } = beneath(on)
+  now.answer = inAreas({ 'TODO-0012': 'licensing' })
   await start($)
   await clock.settle()
   const ui = await mountPane($)
@@ -247,6 +370,7 @@ test('the list scrolls under the filters', async ($, on) => {
   expect(scrolling).toHaveLength(1)
   expect(scrolling[0]?.text).toMatch(/TODO-0012/)
   expect(scrolling[0]?.text.includes('All 3')).toBe(false)
+  expect(scrolling[0]?.text.includes('All areas')).toBe(false)
 })
 
 test('a repository without a registry is not one with nothing open', async ($, on) => {

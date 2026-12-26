@@ -3,9 +3,11 @@ id: TODO-0570
 kind: deferred
 title: reg has no setup for a DeepSeek coding harness; which tool runs DeepSeek decides what it needs
 disposition: open
+area: product
 affects:
   - reglib/setup.py
 created: 2026-12-12
+updated: 2026-12-26
 ---
 
 reg reaches Claude Code, Codex, Antigravity CLI, Hermes Agent, pi and MiniMax Code (ADR-0504, ADR-0564 to ADR-0567). DeepSeek is a model, so the first step is naming the harness it runs in.

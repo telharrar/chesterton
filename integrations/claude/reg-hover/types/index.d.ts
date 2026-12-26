@@ -8,6 +8,8 @@ export type RegRecord = {
   open: boolean
   created: string
   affects: string[]
+  /** The area of work from the repository's `areas:` list; '' when it has none. */
+  area: string
 }
 
 /** How the last load of the records ended: a failed one never reads as an empty registry. */
@@ -23,6 +25,7 @@ declare module 'claude-code' {
       records: Shaped<Record<string, RegRecord>>
       load: Shaped<RegLoad>
       kindFilter: string | null
+      areaFilter: string | null
       expanded: string | null
     }
   }

@@ -1,6 +1,6 @@
 {
   "name": "reg-hover",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Hover cards for registry IDs in Claude's replies, and a pane listing the open records (/registry)",
   "types": "./types/index.d.ts"
 }

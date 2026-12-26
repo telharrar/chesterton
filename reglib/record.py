@@ -148,7 +148,11 @@ OPEN_STATES = ("open",)
 # the module docstring: a severity column drives accumulation). Reinstating it
 # means giving it a writer and a validator first.
 FIELD_ORDER = (
-    "id", "kind", "title", "disposition", "value",
+    "id", "kind", "title", "disposition",
+    # What the work is, from the repository's own `areas:` list (ADR-0594).
+    # Whether a name is on that list needs the config, so lint and the commands
+    # check it, not `validate()`.
+    "area", "value",
     "reason", "reopen_when", "check", "superseded_by", "supersedes", "owner", "since",
     "affects", "symbols",
     "pattern", "pattern_gloss", "created",
@@ -541,7 +545,7 @@ Record.body = property(_record_get_body, _record_set_body,
 #: `reg import` writes.
 #: `superseded_by` is deliberately absent: a supersession is written on BOTH
 #: records or on neither, which is `supersede`'s job (TODO-0430).
-SETTABLE_FIELDS = ("value", "reason", "reopen_when", "check", "owner", "since")
+SETTABLE_FIELDS = ("area", "value", "reason", "reopen_when", "check", "owner", "since")
 
 #: Every line `reg new` has written as the body of a record given no --body:
 #: each kind's prompt, and the one an older reg scaffolded for every kind. The

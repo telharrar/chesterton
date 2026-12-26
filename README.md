@@ -156,7 +156,7 @@ has the details for each agent.
 default_install_hook_types: [pre-commit, pre-merge-commit, pre-push]
 repos:
   - repo: https://github.com/telharrar/chesterton
-    rev: v0.29.0
+    rev: v0.30.0
     hooks:
       - id: reg-render    # fixer: regenerates stale rules files
       - id: reg-lint      # blocks: duplicate id, dead anchor, missing required field
@@ -181,13 +181,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: telharrar/chesterton@v0.29.0
+      - uses: telharrar/chesterton@v0.30.0
 ```
 
 Without the Action, `reg lint` is the whole blocking check:
 
 ```yaml
-      - run: git clone -q --depth 1 --branch v0.29.0 https://github.com/telharrar/chesterton "$RUNNER_TEMP/chesterton"
+      - run: git clone -q --depth 1 --branch v0.30.0 https://github.com/telharrar/chesterton "$RUNNER_TEMP/chesterton"
       - run: python3 "$RUNNER_TEMP/chesterton/reg.py" lint
 ```
 
@@ -213,7 +213,7 @@ Chesterton keeps its own reasoning in its own registry: [`docs/adr/`](https://gi
 
 ## Status
 
-Version 0.29.0. The record format is versioned separately (`reg --version` prints both). Tested
+Version 0.30.0. The record format is versioned separately (`reg --version` prints both). Tested
 on Linux, with CI at the Python 3.10 floor; macOS should work but is unverified, and Windows is
 untested.
 

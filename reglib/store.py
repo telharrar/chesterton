@@ -32,6 +32,7 @@ a tool that wants to be adoptable anywhere.
 from __future__ import annotations
 
 import os
+import re
 import sys
 
 from . import anchors
@@ -83,6 +84,11 @@ DEFAULT_SCAN_EXCLUDE = [anchors.HELP_ROOT + "/**", "**/.env"]
 #: already blocks -- so unlike a staleness version this number cannot cause a
 #: wrong answer by going stale (ADR-0314).
 SCHEMA_VERSION = 1
+
+#: An entry of `areas:`, and the word that stands for "has no area" where one is
+#: asked for (`reg query --area none`), which therefore cannot name an area.
+AREA_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+NO_AREA = "none"
 
 DEFAULT_CONFIG = {
     "schema": SCHEMA_VERSION,
@@ -162,6 +168,10 @@ DEFAULT_CONFIG = {
     # but it must not spend detail budget a live record needs. `query --file` is
     # the explicit read and ignores this entirely.
     "hook_hide_dispositions": ["superseded", "eliminated", "done", "wontfix"],
+    # The areas of work a record's `area:` may name (ADR-0594). Empty by
+    # default: a repository that lists none has no areas, and lint says nothing
+    # about them.
+    "areas": [],
     "marker_exclude": list(DEFAULT_MARKER_EXCLUDE),
     "scan_exclude": list(DEFAULT_SCAN_EXCLUDE),
     "skip_dirs": [],
@@ -581,6 +591,19 @@ class Config:
                 f"verify_jobs: {raw_jobs!r} is not a positive whole number. Write one in "
                 f"{CONFIG_PATH} (for example `verify_jobs: 4`), or remove the key to "
                 f"run checks one at a time.")
+        # Refused, not noted: a name dropped from the list would turn every
+        # record that has it into a lint error blaming the record (ADR-0347).
+        self.areas: list[str] = []
+        for name in _str_list("areas"):
+            problem = ("is there twice" if name in self.areas
+                       else "is reserved for the records without an area" if name == NO_AREA
+                       else "" if AREA_RE.fullmatch(name)
+                       else "is not lowercase letters, digits and hyphens")
+            if problem:
+                raise frontmatter.FrontmatterError(
+                    f"areas: {name!r} {problem}. Correct the entry in {CONFIG_PATH}, or "
+                    f"remove it.")
+            self.areas.append(name)
         # A misspelt disposition here retires nothing, which is visible in the
         # next hook output; refusing the config instead would take the whole
         # retrieval layer down over a typo in a display policy.
@@ -805,6 +828,8 @@ class Config:
             data["skip_dirs"] = self.skip_dirs
         if self.tool_ignore:
             data["tool_ignore"] = self.tool_ignore
+        if self.areas:
+            data["areas"] = self.areas
         if self.render_targets:
             data["render_targets"] = self.render_targets
         if self.render_define:
