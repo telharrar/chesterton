@@ -9,6 +9,19 @@ All notable changes to `reg` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-26
+
+### Added
+
+- The `/registry` pane has a Close button at its top right, a larger target than the mark in the
+  pane's title. It stays there while the list scrolls.
+
+### Changed
+
+- The `reg-curate-docs` skill covers areas of work. Where a repository lists areas, a curation pass
+  labels the open records and reports what no longer fits the list. Where it lists none and ten or
+  more records are open, the pass proposes a list and changes nothing.
+
 ## [0.30.0] - 2026-12-26
 
 ### Added
@@ -1746,7 +1759,8 @@ First release.
 - **Benchmark.** `reg bench` measures whether a delivered record changes an agent's edit, in
   the user's own repository, under five pre-registered conditions.
 
-[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.30.0...HEAD
+[Unreleased]: https://github.com/telharrar/chesterton/compare/v0.30.1...HEAD
+[0.30.1]: https://github.com/telharrar/chesterton/compare/v0.30.0...v0.30.1
 [0.30.0]: https://github.com/telharrar/chesterton/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/telharrar/chesterton/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/telharrar/chesterton/compare/v0.27.16...v0.28.0

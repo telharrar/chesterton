@@ -128,6 +128,8 @@ record is not.
   `reg verify` runs it, after the repository opts in. Exit 0 means reopen.
 - **Numbers are never reused.** Check `reg refs ID` before retirement. Use
   `reg retire` to preserve a tombstone for a settled record.
+- **`area` is one name from the repository's `areas:` list**, where it has one. See
+  *Areas of work* in SKILL.md.
 
 **Dispositions depend on the kind.** Report open counts by kind.
 

@@ -22,7 +22,7 @@ function beneath(on: On, over: { hasConfig?: boolean } = {}) {
   const now = {
     answer: ok(RECORDS), hasReg: true, draft: '', isFilled: true, placed: true,
     queries: 0, fills: [] as unknown[], toasts: [] as string[], opened: [] as unknown[], submitted: 0,
-    commands: [] as unknown[], writes: [] as string[],
+    commands: [] as unknown[], writes: [] as string[], closed: [] as string[],
   }
   const clock = mock.clock(on, { now: Date.UTC(2026, 11, 26, 12) })
   on('session.start', (_$, e) => ({ cwd: e.cwd }))
@@ -57,6 +57,7 @@ function beneath(on: On, over: { hasConfig?: boolean } = {}) {
   })
   on('prompt.submit', (_$, e, next) => { now.submitted++; return next(e) })
   on('ui.toast', (_$, e) => { now.toasts.push(String(e.text)); return { value: undefined } })
+  on('ui.close', (_$, e) => { now.closed.push(e.id); return { value: undefined } })
   on('ui.open', (_$, e) => {
     now.opened.push({ id: e.id, title: e.title })
     return { value: now.placed ? { isPlaced: true as const } : { isPlaced: false as const, reason: 'no room' } }
@@ -411,6 +412,27 @@ test('/registry reads the records again and opens the pane', async ($, on) => {
   expect(now.opened).toEqual([{ id: 'registry', title: 'Registry: open items' }])
   now.placed = false
   expect(await run()).toMatchObject({ text: 'Could not show the pane: no room' })
+})
+
+test('a Close button is at hand, with items, without any, and after a failed load', async ($, on) => {
+  const { now, clock } = beneath(on)
+  const answers = [ok(RECORDS), ok([]), { exitCode: 2, stdout: '', stderr: 'boom' }]
+  for (const answer of answers) {
+    now.answer = answer
+    now.closed = []
+    await start($)
+    await clock.settle()
+    for (const surface of SURFACES) {
+      const ui = await mountPane($, surface)
+      // Not in the part that scrolls, or it would leave with the first items.
+      // Only the terminal has such a part; the desktop app scrolls the whole pane.
+      const scrolling = (await ui.findAll({ type: 'Box' })).filter(b => b.props['overflowY'] === 'scroll')
+      expect(scrolling.map(b => b.text.includes('Close'))).toEqual(surface === 'terminal' ? [false] : [])
+      await press(ui, 'close')
+      await ui.unmount()
+    }
+    expect(now.closed).toEqual(['registry', 'registry'])
+  }
 })
 
 test('250 open records are all listed, each on one row', async ($, on) => {

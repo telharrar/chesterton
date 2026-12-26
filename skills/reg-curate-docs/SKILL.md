@@ -1,6 +1,6 @@
 ---
 name: reg-curate-docs
-description: Use when a repo's documentation has drifted - AGENTS.md/CLAUDE.md has grown into a catch-all, PROJECT-LOG.md reads as a per-commit diary, stale specs and plans have piled up, scratch files like NOTES.md, TODO.md or BACKLOG.md litter the root, or assumptions, fallbacks and deferred work have no fixed home. Also use when onboarding a repository to `reg` for the first time, or migrating docs to the decision-registry conventions.
+description: Use when a repo's documentation has drifted - AGENTS.md/CLAUDE.md has grown into a catch-all, PROJECT-LOG.md reads as a per-commit diary, stale specs and plans have piled up, scratch files like NOTES.md, TODO.md or BACKLOG.md litter the root, or assumptions, fallbacks and deferred work have no fixed home. Also use when open records need sorting by area of work, or the `areas:` list itself needs review. Also use when onboarding a repository to `reg` for the first time, or migrating docs to the decision-registry conventions.
 license: Apache-2.0
 author: telharrar
 compatibility: Requires the reg CLI on PATH (Chesterton, Python 3.10+), e.g. uv tool install git+https://github.com/telharrar/chesterton, and a shell to run it.
@@ -169,12 +169,47 @@ unresolvable and drop it.
    For a positive control, use a disposable test registry with a known `true`
    check and confirm that its ID appears under `REOPEN`. Keep test records out
    of the project registry.
-8. **Delete husks** with `git rm`, so removal is staged and reviewable.
-9. **Compact PROJECT-LOG.md**, then append one entry recording the curation pass.
-10. **Check every cross-reference resolves.** Deleting files breaks links in the ones
+8. **Review the areas of work**, as described under *Areas of work* below.
+9. **Delete husks** with `git rm`, so removal is staged and reviewable.
+10. **Compact PROJECT-LOG.md**, then append one entry recording the curation pass.
+11. **Check every cross-reference resolves.** Deleting files breaks links in the ones
     you kept, including from code and templates, not just other docs.
-11. **`reg lint`** must pass, and **report**: what became a record, what moved where,
-    what was deleted, and what you dropped entirely.
+12. **`reg lint`** must pass, and **report**: what became a record, what moved where,
+    what was deleted, what you dropped entirely, and the areas part described below.
+
+### Areas of work
+
+An area says what a record's work is about: product, licensing, privacy. The names are
+the owner's, listed under `areas:` in `.reg/config`. You label records; you propose
+changes to the list and leave making them to the owner.
+
+**The repository lists areas.** Give every open record one, choosing by what the work
+is, not by where the code lives:
+
+```bash
+reg query --open --area none                 # still to label
+reg set TODO-0042 --area licensing
+reg query --area <name>                      # what a name covers, closed records included
+```
+
+Relabel each record `reg lint` reports as `unknown-area`. Then read the list against
+the records. The report's areas part holds:
+
+- the open records per area, as counts
+- each label you chose that could reasonably have been another
+- proposed changes to the list: a name no record uses, two names covering the same
+  work, work that fits no name. "None" when there are none.
+
+**It lists none, and `reg query --open` returns ten records or more.** Label nothing.
+The report's areas part is a proposed list: three to six names drawn from what the open
+records are about, the number of open records each would get, and the `areas:` block to
+paste.
+
+**It lists none, and fewer than ten are open.** Leave areas out of the report.
+
+**Renaming or merging an area, once the owner agrees:** add the new name to the list,
+`reg set` every record `reg query --area <old>` returns, then take the old name off. In
+that order `reg lint` passes at every step.
 
 ### Triage greps
 

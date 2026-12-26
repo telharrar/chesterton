@@ -76,7 +76,8 @@ costs the next person the whole investigation again.
 **Where `.reg/config` lists `areas:`, give each new record one with `--area`.** Choose it by what
 the work is, not by where the code lives: a licence question about a dependency is licensing, even
 though it is anchored to the file that imports it. If none fits, leave it out and say so; do not
-add a name to the list yourself.
+add a name to the list yourself. Reviewing the list and labelling older records is part of the
+`reg-curate-docs` skill.
 
 **Open the record before you start the work, not after.** A record written first is the place the
 evidence accumulates; one written afterwards is a summary of what you already stopped thinking about. Keep
@@ -237,6 +238,7 @@ reg lint                # structural checks; errors are unambiguous
 reg lint --self-test    # proves every rule's failing path still fires
 reg doctor              # how this registry is configured, and where it has drifted
 reg query --open        # what still needs a human decision
+reg query --open --area licensing   # by area of work, where .reg/config lists areas; `none` finds the unlabelled
 reg query --stale       # in-progress for more than 30 days (or undated)
 reg query --changed-since 2026-09-01   # changed by reg set/supersede, or created, since then
 reg query --open --kind TODO --grep <word>   # filters combine; --summary counts them

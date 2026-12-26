@@ -101,12 +101,15 @@ export function registerPane(on: On) {
 
     return (
       <Box flexDirection="column">
-        {empty === null && items.length > 0 && (
-          <Box flexDirection="row" flexWrap="wrap" columnGap={1} marginBottom={1}>
-            {filter('all', `All ${inArea.length}`, null)}
-            {kindCounts(inArea).map(c => filter(`kind-${c.kind}`, `${kindLabel(c.kind)} ${c.count}`, c.kind))}
+        <Box flexDirection="row" justifyContent="space-between" columnGap={1} marginBottom={1}>
+          <Box flexDirection="row" flexWrap="wrap" flexShrink={1} columnGap={1}>
+            {empty === null && items.length > 0 && filter('all', `All ${inArea.length}`, null)}
+            {empty === null && kindCounts(inArea).map(c => filter(`kind-${c.kind}`, `${kindLabel(c.kind)} ${c.count}`, c.kind))}
           </Box>
-        )}
+          <Box flexShrink={0}>
+            <Button key="close" label="Close" onPress={() => $.ui.close({ id: PANE })} />
+          </Box>
+        </Box>
         {empty === null && items.some(r => r.area !== '') && (
           <Box marginBottom={1}>
             <Select

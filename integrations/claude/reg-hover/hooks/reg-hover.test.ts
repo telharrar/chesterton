@@ -3,17 +3,17 @@ import { describe, expect, mock, test } from 'claude-code/testing'
 import { findIds, firstLine, firstParagraph, isRecordFile, mayWriteRecords, parseRecords, unreadableCount, wrap } from './cards'
 
 const RECORDS = JSON.stringify([
-  { id: 'ADR-0471', kind: 'decision', title: 'Nothing here pins or copies reg', disposition: 'accepted', reason: '', path: 'docs/adr/ADR-0471-x.md' },
-  { id: 'TODO-0520', kind: 'deferred', title: 'GB10 services bind loopback with no key', disposition: 'open', reason: 'The owner decides.', path: 'docs/registry/TODO-0520-x.md' },
+  { id: 'ADR-0012', kind: 'decision', title: 'Notes are stored as plain Markdown', disposition: 'accepted', reason: '', path: 'docs/adr/ADR-0012-x.md' },
+  { id: 'TODO-0034', kind: 'deferred', title: 'Search ignores text inside images', disposition: 'open', reason: 'No text recognition is bundled.', path: 'docs/registry/TODO-0034-x.md' },
 ])
 
 const FILE = `---
-id: ADR-0471
+id: ADR-0012
 title: x
 ---
 
-setup_reg.sh installs the newest tag
-from a temporary clone.
+Any editor can open a note
+without the app.
 
 Second paragraph.
 `
@@ -21,11 +21,11 @@ Second paragraph.
 describe('cards', () => {
   test('only IDs the registry knows, once each', () => {
     const records = parseRecords(RECORDS)
-    expect(findIds('ADR-0471, TODO-0520, ADR-0471 and ADR-9999', records)).toEqual(['ADR-0471', 'TODO-0520'])
+    expect(findIds('ADR-0012, TODO-0034, ADR-0012 and ADR-9999', records)).toEqual(['ADR-0012', 'TODO-0034'])
   })
 
   test('a record body summarises as its first paragraph', () => {
-    expect(firstParagraph(FILE)).toBe('setup_reg.sh installs the newest tag from a temporary clone.')
+    expect(firstParagraph(FILE)).toBe('Any editor can open a note without the app.')
   })
 
   test('a body opening with a heading summarises as the paragraph under it', () => {
@@ -90,7 +90,7 @@ test('a reply naming records gets hoverable chips under the engine drawing', asy
   on('process.run', () => ({
     value: { exitCode: 0, stdout: RECORDS, stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
   }))
-  on('fs.read', (_$, e, next) => (e.path === '/repo/docs/adr/ADR-0471-x.md' ? { value: FILE } : next(e)))
+  on('fs.read', (_$, e, next) => (e.path === '/repo/docs/adr/ADR-0012-x.md' ? { value: FILE } : next(e)))
   on('ui.render', { component: 'AssistantMessage' }, ($, e) => {
     const { Text } = $.ui.resolve(e)
     return Text({ children: 'engine drawing' })
@@ -103,18 +103,18 @@ test('a reply naming records gets hoverable chips under the engine drawing', asy
       plugin: 'reg-hover',
       surface,
       component: 'AssistantMessage',
-      props: { text: 'Per ADR-0471 and TODO-0520 (not ADR-9999).', isFirstOfReply: true },
+      props: { text: 'Per ADR-0012 and TODO-0034 (not ADR-9999).', isFirstOfReply: true },
       viewport: { columns: 100, rows: 40 },
     })
     expect(await ui.find({ type: 'Text', text: 'engine drawing' })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: 'ADR-0471' })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: 'TODO-0520' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: 'ADR-0012' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: 'TODO-0034' })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: 'ADR-9999' })).toBeUndefined()
     // A 100-column viewport makes a 64-cell card: 62 cells inside its border,
     // every one written, or the transcript beneath shows through.
-    const summary = await ui.find({ type: 'Text', text: /The owner decides/ })
-    expect(summary?.text).toBe(` ${'The owner decides.'.padEnd(60)} `)
-    expect(await ui.find({ type: 'Text', text: /setup_reg\.sh installs/ })).toBeDefined()
+    const summary = await ui.find({ type: 'Text', text: /No text recognition/ })
+    expect(summary?.text).toBe(` ${'No text recognition is bundled.'.padEnd(60)} `)
+    expect(await ui.find({ type: 'Text', text: /Any editor can open/ })).toBeDefined()
     await ui.unmount()
   }
 
@@ -131,7 +131,7 @@ test('a record write reloads the cards, and a directory with no registry clears 
   const clock = mock.clock(on)
   const answers = [
     { exitCode: 0, stdout: RECORDS },
-    { exitCode: 0, stdout: RECORDS.replace('Nothing here pins or copies reg', 'Retitled through reg.py') },
+    { exitCode: 0, stdout: RECORDS.replace('Notes are stored as plain Markdown', 'Retitled through reg.py') },
     { exitCode: 2, stdout: '' },
   ]
   let runs = 0
@@ -147,7 +147,7 @@ test('a record write reloads the cards, and a directory with no registry clears 
       plugin: 'reg-hover',
       surface: 'terminal',
       component: 'AssistantMessage',
-      props: { text: 'Per ADR-0471.', isFirstOfReply: true },
+      props: { text: 'Per ADR-0012.', isFirstOfReply: true },
       viewport: { columns: 100, rows: 40 },
     })
     const found = await ui.find({ type: 'Text', text })
@@ -157,13 +157,13 @@ test('a record write reloads the cards, and a directory with no registry clears 
 
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
   await clock.settle()
-  expect(await chip(/Nothing here pins/)).toBeDefined()
+  expect(await chip(/Notes are stored/)).toBeDefined()
 
-  await $.tool.call({ tool: 'Bash', command: 'python3 reg.py set ADR-0471 --title x' })
+  await $.tool.call({ tool: 'Bash', command: 'python3 reg.py set ADR-0012 --title x' })
   await clock.settle()
   expect(await chip(/Retitled through reg\.py/)).toBeDefined()
 
   await $.session.start({ cwd: '/elsewhere', surface: 'terminal', isInteractive: true })
   await clock.settle()
-  expect(await chip('ADR-0471')).toBeUndefined()
+  expect(await chip('ADR-0012')).toBeUndefined()
 })
